@@ -1,0 +1,46 @@
+{
+  "project_info": {
+    "project_number": "622954274334",
+    "project_id": "heritage-lens-41f39",
+    "storage_bucket": "heritage-lens-41f39.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:622954274334:android:20a98bb6eddc98fbf5580f",
+        "android_client_info": {
+          "package_name": "org.strifecyber.heritage_lens"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "622954274334-53shl351lbddgikg8j78c1e9jr1aef64.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBTNhC1YUvqIY7-Kk27XP_o0BXKHzM7U_E"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "622954274334-53shl351lbddgikg8j78c1e9jr1aef64.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "622954274334-nakn5rsojr7q96j9ma80oandog8917tv.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.example.heritageLens"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
