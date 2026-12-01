@@ -1,17 +1,18 @@
-# heritage_lens
+# Heritage Lens
 
-A new Flutter project.
+Visualiser et partager les artéfacts culturels à travers la réalité augmentée.
 
-## Getting Started
+## Setup
 
-This project is a starting point for a Flutter application.
+1. `flutter pub get`
+2. `flutterfire configure` (creates `lib/firebase_options.dart`, which is not committed).
+3. Copy `config/env.example.json` to `config/env.json` and fill it in. Only public values go there.
+4. For Android and AR, install the Vuforia and Filament SDKs: see `packages/target_ar_mobile/README.md`.
+5. `flutter run --dart-define-from-file=config/env.json`
 
-A few resources to get you started if this is your first Flutter project:
+## Checks
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+    flutter analyze
+    flutter test
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+The architecture and design rules are in `AGENTS.md`.

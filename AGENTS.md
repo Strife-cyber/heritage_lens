@@ -1,3 +1,31 @@
+# heritage_lens
+
+French/English Android app to view and share cultural artifacts, with 3D viewing and AR.
+
+## App architecture
+
+- `lib/core/`: shared infrastructure (config, firebase, l10n, navigation, storage, theme, widgets). It never
+  imports a feature.
+- `lib/features/<name>/`: `domain/` (models and rules, no UI), `data/` (repositories and services),
+  `application/` (Riverpod providers), `presentation/` (screens and widgets).
+- `lib/app/`: composition only (app widget, router, bootstrap).
+- `test/architecture_test.dart` enforces these rules.
+
+## App rules
+
+- **The design must not change.** `test/design/` compares screens with renders of the original app. A failure
+  means the look changed: ask the designer before `flutter test --update-goldens`. Renders are platform
+  specific (made on Linux).
+- `material_ui` differs from the old Flutter Material in places (dialog backdrop, restored in `AppTheme`).
+- All user text lives in `lib/core/l10n/app_fr.arb` (default) and `app_en.arb`. The French wording belongs to
+  the designer. Run `flutter gen-l10n` after editing.
+- Nothing secret goes in the app. Build values come from `config/env.json` (see `config/env.example.json`):
+  `flutter run --dart-define-from-file=config/env.json`.
+- Uploads go through `FileUploader` (`FluppyFileUploader`). No `UploadSigner` implementation exists yet and no
+  screen uploads; the signer must run on a server.
+- "Voir en RA" stays "coming soon" unless the build has `VUFORIA_LICENSE_KEY` and the artifact has a model.
+  The printed logo is the target (assumed 15 cm wide).
+
 # target_ar
 
 Federated Flutter plugin for target-based AR: Vuforia tracking and Filament rendering in one native
@@ -110,8 +138,7 @@ high-rate stylus input), or if a future Flutter makes platform-view compositing 
 
 ## Not done
 
-- **Never run on a phone yet** (it builds, and the unit tests pass, but nobody has seen Flutter show the AR picture).
-  First thing to do: run the example on the TECNO CK6 and check the Stones target shows the walking figure.
+- The example works on a phone (confirmed 2026-12-01). The app's own AR screen has not been tried on one.
 - One view and one tracked target at a time (multi-target is F12); `setTargets` with more than one fails with
   `targetLoad`. Target status is found/lost only (no `limited`). No `FrameStats` events.
 - A pause that arrives while the view is still starting can leave the camera running; not guarded yet.
