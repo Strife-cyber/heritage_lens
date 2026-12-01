@@ -21,6 +21,13 @@ version: 1.0.0+1
 environment:
   sdk: ^3.13.7
 
+# The app is the root of a pub workspace holding the AR packages.
+workspace:
+  - packages/target_ar
+  - packages/target_ar_platform_interface
+  - packages/target_ar_mobile
+  - packages/target_ar/example
+
 # Dependencies specify other packages that your package needs in order to work.
 # To automatically upgrade your package dependencies to the latest versions
 # consider running `flutter pub upgrade --major-versions`. Alternatively,
@@ -36,6 +43,7 @@ dependencies:
   cupertino_icons: ^1.0.8
   firebase_core: ^5.2.0
   material_ui: ^1.12.0
+  target_ar: ^0.0.1
 
 dev_dependencies:
   flutter_test:

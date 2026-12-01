@@ -1,0 +1,29 @@
+// Compile with matc (host tool, not part of the Gradle build):
+//   matc -a opengl -p mobile -o ../assets/video_background.filamat video_background.mat
+material {
+    name : VideoBackground,
+    parameters : [
+        {
+            type : sampler2d,
+            name : videoTexture,
+            precision : medium
+        }
+    ],
+    requires : [
+        uv0
+    ],
+    shadingModel : unlit,
+    vertexDomain : device,
+    // Vuforia's mesh UVs already follow the GL convention of its own texture, so use them as given.
+    flipUV : false,
+    culling : none,
+    depthWrite : false,
+    depthCulling : false
+}
+
+fragment {
+    void material(inout MaterialInputs material) {
+        prepareMaterial(material);
+        material.baseColor = texture(materialParams_videoTexture, getUV0());
+    }
+}

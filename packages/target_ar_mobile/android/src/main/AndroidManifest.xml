@@ -1,0 +1,18 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+>
+
+    <!-- Filament renders with OpenGL ES 3.1. -->
+    <uses-feature android:glEsVersion="0x00030001" android:required="true" />
+    <uses-feature android:name="android.hardware.camera" />
+
+    <!-- Required by Vuforia: the camera. The app is asked for it when the engine is initialised. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+
+    <!-- Required by Vuforia: IMU sensors at a high rate (device tracking on Android 12+). -->
+    <uses-permission android:name="android.permission.HIGH_SAMPLING_RATE_SENSORS" tools:ignore="HighSamplingRate" />
+
+    <!-- Required by Vuforia: checking the network for the license, and opening sockets. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.INTERNET" />
+</manifest>

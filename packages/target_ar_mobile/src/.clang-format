@@ -1,0 +1,14 @@
+# Matches the style of the Vuforia sample code this project started from.
+BasedOnStyle: LLVM
+IndentWidth: 4
+ColumnLimit: 140
+BreakBeforeBraces: Allman
+AlwaysBreakAfterReturnType: TopLevelDefinitions
+AccessModifierOffset: -4
+PointerAlignment: Left
+NamespaceIndentation: None
+IndentExternBlock: NoIndent
+FixNamespaceComments: true
+SortIncludes: Never
+Cpp11BracedListStyle: false
+MaxEmptyLinesToKeep: 2

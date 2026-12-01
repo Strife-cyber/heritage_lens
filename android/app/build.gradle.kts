@@ -32,7 +32,8 @@ android {
         applicationId = "org.strifecyber.heritage_lens"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
-        minSdk = flutter.minSdkVersion
+        // target_ar (Vuforia) needs Android 10 or newer.
+        minSdk = 29
         targetSdk = flutter.targetSdkVersion
         // Uses the version code from pubspec.yaml. When using split APKs, 1000 * ABI_VERSION
         // is added automatically by Flutter. (https://developer.android.com/studio/build/configure-apk-splits#configure-APK-versions)
@@ -40,6 +41,11 @@ android {
         // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+
+        ndk {
+            // target_ar's native libraries exist for arm64-v8a only.
+            abiFilters += "arm64-v8a"
+        }
     }
 
     signingConfigs {
