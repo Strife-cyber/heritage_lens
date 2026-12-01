@@ -14,6 +14,22 @@
       },
       "oauth_client": [
         {
+          "client_id": "622954274334-ev0kej151dueo2jhucb60ae4fdjf3abv.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "org.strifecyber.heritage_lens",
+            "certificate_hash": "1031cbff628953694fad811b7c268b0474c2f4f4"
+          }
+        },
+        {
+          "client_id": "622954274334-muioed4tshtb0r0dcpcu0ta84rajfn4r.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "org.strifecyber.heritage_lens",
+            "certificate_hash": "98304ccd7adba4dcc7372808a3f198d8614a240a"
+          }
+        },
+        {
           "client_id": "622954274334-53shl351lbddgikg8j78c1e9jr1aef64.apps.googleusercontent.com",
           "client_type": 3
         }
