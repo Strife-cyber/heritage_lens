@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:heritage_lens/core/analytics/analytics.dart';
 import 'package:heritage_lens/core/l10n/l10n.dart';
 import 'package:heritage_lens/core/theme/app_text_styles.dart';
 import 'package:heritage_lens/core/widgets/app_button.dart';
@@ -50,6 +51,7 @@ class _CommentsSectionState extends ConsumerState<CommentsSection> {
             text: text,
           );
       if (!mounted) return;
+      ref.read(analyticsProvider).event('comment_add', {'artifact_id': widget.artifactId});
       _controller.clear();
       messenger.showSnackBar(SnackBar(content: Text(l10n.commentAdded)));
     } catch (_) {

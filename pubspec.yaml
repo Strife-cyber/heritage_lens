@@ -39,6 +39,7 @@ dependencies:
   path_provider: ^2.1.6
   target_ar: ^0.0.1
   timeago: ^3.7.1
+  firebase_analytics: ^13.1.0
 
 # See packages/flutter_inappwebview_android/PATCH.md.
 dependency_overrides:

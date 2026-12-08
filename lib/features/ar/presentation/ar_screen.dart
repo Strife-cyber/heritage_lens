@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:heritage_lens/core/analytics/analytics.dart';
 import 'package:heritage_lens/core/l10n/l10n.dart';
 import 'package:heritage_lens/core/navigation/app_routes.dart';
 import 'package:heritage_lens/core/theme/app_text_styles.dart';
@@ -63,15 +64,26 @@ class _Loading extends StatelessWidget {
       const Center(child: CircularProgressIndicator(color: Colors.white));
 }
 
-class _Failure extends StatelessWidget {
+class _Failure extends ConsumerStatefulWidget {
   const _Failure(this.error);
 
   final Object error;
 
   @override
+  ConsumerState<_Failure> createState() => _FailureState();
+}
+
+class _FailureState extends ConsumerState<_Failure> {
+  @override
+  void initState() {
+    super.initState();
+    ref.read(analyticsProvider).event('ar_error', {'reason': '${widget.error.runtimeType}'});
+  }
+
+  @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final message = switch (error) {
+    final message = switch (widget.error) {
       CameraPermissionDenied() => l10n.arCameraDenied,
       DeviceNotSupported() => l10n.arDeviceUnsupported,
       _ => l10n.arFailed,

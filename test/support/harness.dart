@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:heritage_lens/app/app.dart';
+import 'package:heritage_lens/core/analytics/analytics.dart';
 import 'package:heritage_lens/core/config/env.dart';
 import 'package:heritage_lens/core/firebase/app_firebase.dart';
 import 'package:heritage_lens/core/l10n/l10n.dart';
@@ -21,7 +22,10 @@ class Backend {
 
   AppFirebase get firebase => AppFirebase(firestore: firestore, auth: auth);
 
+  final analytics = RecordingAnalytics();
+
   List<Override> overrides({Env env = const Env()}) => [
+    analyticsProvider.overrideWithValue(analytics),
     appFirebaseProvider.overrideWithValue(firebase),
     envProvider.overrideWithValue(env),
   ];
@@ -35,6 +39,17 @@ class Backend {
         'era': 'Ancien',
         'origin': 'Cameroun',
       });
+}
+
+class RecordingAnalytics extends Analytics {
+  final screens = <String>[];
+  final events = <String>[];
+
+  @override
+  void screen(String name) => screens.add(name);
+
+  @override
+  void event(String name, [Map<String, Object> parameters = const {}]) => events.add(name);
 }
 
 MockUser testUser() => MockUser(uid: 'u1', email: 'a@b.com', displayName: 'Ada Lovelace');

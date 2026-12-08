@@ -1,5 +1,6 @@
 import 'package:flutter_3d_controller/flutter_3d_controller.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:heritage_lens/core/analytics/analytics.dart';
 import 'package:heritage_lens/core/config/env.dart';
 import 'package:heritage_lens/core/l10n/l10n.dart';
 import 'package:heritage_lens/core/navigation/app_routes.dart';
@@ -74,6 +75,15 @@ class _ArtifactDetailsState extends ConsumerState<_ArtifactDetails> {
 
   Artifact get _artifact => widget.artifact;
 
+  void _track(String event) =>
+      ref.read(analyticsProvider).event(event, {'artifact_id': _artifact.id});
+
+  @override
+  void initState() {
+    super.initState();
+    _track('artifact_view');
+  }
+
   Future<void> _toggleLike() async {
     if (_isTogglingLike) return;
     final user = requireSignedIn(context, ref, context.l10n.signInToLike);
@@ -84,6 +94,7 @@ class _ArtifactDetailsState extends ConsumerState<_ArtifactDetails> {
     setState(() => _isTogglingLike = true);
     try {
       await ref.read(engagementRepositoryProvider).toggleLike(_artifact.id, user.uid);
+      if (mounted) _track('like_toggle');
     } catch (_) {
       messenger.showSnackBar(SnackBar(content: Text(l10n.likeError)));
     } finally {
@@ -103,6 +114,7 @@ class _ArtifactDetailsState extends ConsumerState<_ArtifactDetails> {
       final added = await ref
           .read(engagementRepositoryProvider)
           .toggleFavorite(_artifact.id, user.uid);
+      if (mounted) _track(added ? 'favorite_add' : 'favorite_remove');
       messenger.showSnackBar(
         SnackBar(content: Text(added ? l10n.favoriteAdded : l10n.favoriteRemoved)),
       );
@@ -129,6 +141,7 @@ class _ArtifactDetailsState extends ConsumerState<_ArtifactDetails> {
 
     arNotCompatibleModal(context, (dialogContext) {
       Navigator.of(dialogContext).pop();
+      _track('ar_open');
       context.pushAr(_artifact.id);
     });
   }

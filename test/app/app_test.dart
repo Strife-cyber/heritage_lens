@@ -47,4 +47,20 @@ void main() {
 
     expect(find.text("C'est Pour Bientôt !"), findsOneWidget);
   });
+
+  testWidgets('analytics follows pushed screens and tab switches', (tester) async {
+    final backend = Backend();
+    await backend.addArtifact('a', title: 'Masque Fang');
+    await tester.pumpApp(backend);
+
+    await tester.tap(find.text('Masque Fang'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.arrow_back));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.view_in_ar_outlined));
+    await tester.pumpAndSettle();
+
+    expect(backend.analytics.screens, ['splash', 'discover', 'artifact', 'discover', 'spaces']);
+    expect(backend.analytics.events, ['artifact_view']);
+  });
 }

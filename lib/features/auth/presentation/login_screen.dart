@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:heritage_lens/core/analytics/analytics.dart';
 import 'package:heritage_lens/core/l10n/l10n.dart';
 import 'package:heritage_lens/core/navigation/app_routes.dart';
 import 'package:heritage_lens/core/theme/app_text_styles.dart';
@@ -144,18 +145,31 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           .read(authServiceProvider)
           .signInWithEmailAndPassword(email: _email.text.trim(), password: _password.text.trim()),
       successMessage: context.l10n.loginSuccess,
+      event: 'login',
+      method: 'email',
     );
   }
 
-  Future<void> _handleGoogleSignIn() =>
-      _submit(() => ref.read(authServiceProvider).signInWithGoogle());
+  Future<void> _handleGoogleSignIn() => _submit(
+    () => ref.read(authServiceProvider).signInWithGoogle(),
+    event: 'login',
+    method: 'google',
+  );
 
-  Future<void> _submit(Future<void> Function() action, {String? successMessage}) async {
+  Future<void> _submit(
+    Future<void> Function() action, {
+    required String event,
+    required String method,
+    String? successMessage,
+  }) async {
+    // Read first: signing in redirects away and disposes this screen.
+    final analytics = ref.read(analyticsProvider);
     final messenger = ScaffoldMessenger.of(context);
     final l10n = context.l10n;
     setState(() => _isSubmitting = true);
     try {
       await action();
+      analytics.event(event, {'method': method});
       TextInput.finishAutofillContext();
       if (successMessage != null) {
         AppToast.showOn(messenger, successMessage, type: ToastType.success);

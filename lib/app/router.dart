@@ -4,6 +4,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:heritage_lens/app/not_found_screen.dart';
+import 'package:heritage_lens/core/analytics/analytics.dart';
 import 'package:heritage_lens/core/navigation/app_routes.dart';
 import 'package:heritage_lens/features/ar/presentation/ar_screen.dart';
 import 'package:heritage_lens/features/auth/application/auth_providers.dart';
@@ -107,6 +108,18 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
     ],
   );
+
+  // Listening to the router, not to a navigator, also catches tab switches.
+  final analytics = ref.watch(analyticsProvider);
+  String? screen;
+  router.routerDelegate.addListener(() {
+    final matches = router.routerDelegate.currentConfiguration;
+    if (matches.isEmpty) return;
+    final name = matches.last.route.name;
+    if (name == null || name == screen) return;
+    screen = name;
+    analytics.screen(name);
+  });
 
   ref.onDispose(router.dispose);
   return router;
