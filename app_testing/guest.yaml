@@ -1,0 +1,73 @@
+# Firebase App Testing agent, signed out. Read-only: these never write data.
+# The app is tested in French; the catalogue needs an artifact with a 3D model.
+tests:
+- displayName: Guest - catalogue
+  id: guest-catalogue
+  steps:
+  - goal: Wait for the opening animation to finish
+    finalScreenAssertion: >-
+      The title "HeritageLens", a search field, the heading "Que cherchez-vous ?"
+      and at least one artifact card are visible.
+
+- displayName: Guest - search with no result
+  id: guest-search-empty
+  prerequisiteTestCaseId: guest-catalogue
+  steps:
+  - goal: Type "zzzzzz" in the search field
+    finalScreenAssertion: The message "Aucun trésor trouvé" is visible.
+
+- displayName: Guest - artifact details and 3D model
+  id: guest-details
+  prerequisiteTestCaseId: guest-catalogue
+  steps:
+  - goal: Open the first artifact in the list
+    finalScreenAssertion: A "Voir en RA" button and a back arrow are visible.
+  - goal: Wait for the 3D model to finish loading
+    finalScreenAssertion: >-
+      A 3D object is drawn in the upper half of the screen. There is no web error
+      page ("Webpage not available") and no "Modèle 3D indisponible" message.
+  - goal: Scroll down to the comments
+    hint: Swipe up on the text below the 3D model, not on the model itself.
+    finalScreenAssertion: The "Commentaires" section is visible.
+
+- displayName: Guest - AR instructions
+  id: guest-ar-instructions
+  prerequisiteTestCaseId: guest-catalogue
+  steps:
+  - goal: Open the first artifact and tap "Voir en RA"
+    finalScreenAssertion: >-
+      A dialog titled "Hey !" shows the logo and a "D'accord" button.
+  - goal: Close the dialog with the cross at its top right
+    finalScreenAssertion: The artifact details screen is visible again, without the dialog.
+
+- displayName: AR - camera starts
+  id: ar-camera
+  prerequisiteTestCaseId: guest-catalogue
+  steps:
+  - goal: Open the first artifact, tap "Voir en RA", then "D'accord"
+  - goal: Allow camera access if Android asks for it
+    hint: Choose "While using the app".
+    finalScreenAssertion: >-
+      A full screen camera view with a back arrow is shown. The message "La réalité
+      augmentée n'a pas pu démarrer" is not visible.
+
+- displayName: Guest - spaces are coming soon
+  id: guest-spaces
+  prerequisiteTestCaseId: guest-catalogue
+  steps:
+  - goal: Open the Spaces tab
+    hint: It is the middle icon of the bottom bar.
+    finalScreenAssertion: The title "Espaces" and a "Rejoindre" button are visible.
+  - goal: Tap "Rejoindre"
+    finalScreenAssertion: A message saying "C'est Pour Bientôt !" is visible.
+
+- displayName: Guest - profile asks to sign in
+  id: guest-profile
+  prerequisiteTestCaseId: guest-catalogue
+  steps:
+  - goal: Open the Profile tab
+    hint: It is the right icon of the bottom bar.
+    finalScreenAssertion: The sign-in screen titled "Se Connecter" is visible.
+  - goal: Tap "Soumettre" without filling anything in
+    hint: Scroll down if the button is off screen.
+    finalScreenAssertion: Error messages ask for an email address and a password.

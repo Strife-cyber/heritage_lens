@@ -1,0 +1,16 @@
+# Needs a dedicated test account, passed with --test-username and
+# --test-password-file (see tool/app_testing.sh). Never use a real person's.
+tests:
+- displayName: Signed in - sign in and sign out
+  id: signed-in-session
+  steps:
+  - goal: Wait for the opening animation, then open the Profile tab
+    hint: It is the right icon of the bottom bar.
+    finalScreenAssertion: The sign-in screen titled "Se Connecter" is visible.
+  - goal: Sign in with the provided email and password, then tap "Soumettre"
+    hint: Do not use the Google button.
+    finalScreenAssertion: >-
+      The profile screen is visible, with a greeting starting with "Bonjour" and the
+      counters "Favoris" and "Modèles".
+  - goal: Sign out with the logout icon at the top right and confirm
+    finalScreenAssertion: The profile of the signed-in user is no longer visible.
