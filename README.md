@@ -16,3 +16,19 @@ Visualiser et partager les artéfacts culturels à travers la réalité augment�
     flutter test
 
 The architecture and design rules are in `AGENTS.md`.
+
+## App testing (Firebase)
+
+`app_testing/*.yaml` holds the test cases for the Firebase App Testing agent (preview, Android).
+
+1. Enable the preview once, on the App Distribution page of the Firebase console.
+2. `firebase login`
+3. `tool/app_testing.sh` (see the script for signed-in tests and options).
+
+The free quota was 200 tests a month per project when this was written; each test on each device counts.
+
+## Analytics
+
+Events go through `lib/core/analytics/` and carry no personal data: screen views, `login`, `sign_up`,
+`artifact_view`, `like_toggle`, `favorite_add`, `favorite_remove`, `comment_add`, `ar_open`, `ar_error`.
+Google Analytics must be enabled in the Firebase project.
