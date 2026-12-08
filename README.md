@@ -33,7 +33,7 @@ Shared spaces and adding your own models are not built yet; the app says "coming
    | Key | Used for | If empty |
    | --- | --- | --- |
    | `S3_PUBLIC_BASE_URL` | Reading images and 3D models | No files are shown |
-   | `GOOGLE_WEB_CLIENT_ID` | Google sign-in | Google sign-in does not work |
+   | `GOOGLE_WEB_CLIENT_ID` | Overriding the Google sign-in client | Read from `google-services.json` |
    | `VUFORIA_LICENSE_KEY` | Augmented reality | AR says "coming soon" |
 
    These values can be read inside the APK, so never put a secret there.

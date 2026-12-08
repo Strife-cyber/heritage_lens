@@ -32,7 +32,11 @@ class AuthService {
       });
 
   Future<void> signInWithGoogle() => _guard('Google sign in', () async {
-    await (_googleReady ??= googleSignIn.initialize(serverClientId: googleWebClientId));
+    // With no configured id, null lets the plugin read it from google-services.json;
+    // an empty string would override that.
+    await (_googleReady ??= googleSignIn.initialize(
+      serverClientId: googleWebClientId.isEmpty ? null : googleWebClientId,
+    ));
     final account = await googleSignIn.authenticate();
     final credential = GoogleAuthProvider.credential(idToken: account.authentication.idToken);
     await auth.signInWithCredential(credential);
