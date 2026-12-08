@@ -34,7 +34,7 @@ class ArScreen extends ConsumerWidget {
                   targets: const [
                     ImageTarget.instant(
                       name: _target,
-                      image: ArSource.asset('assets/images/logo_black.png'),
+                      image: ArSource.asset('assets/images/logo_target.png'),
                       widthMeters: _logoWidthMeters,
                     ),
                   ],
