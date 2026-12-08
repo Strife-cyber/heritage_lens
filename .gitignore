@@ -52,3 +52,6 @@ lib/firebase_options.dart
 
 # Local build configuration
 config/env.json
+
+# Kotlin compiler session files
+android/.kotlin/
