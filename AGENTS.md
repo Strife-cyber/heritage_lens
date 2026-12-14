@@ -128,6 +128,110 @@ Run the example with a real key: `flutter run --dart-define=VUFORIA_LICENSE_KEY=
 
 ## Future improvements
 
+### Engine review (2026-12-14): planned work, in this order
+
+Found by reading the code against the Vuforia 11.4.4 and Filament 1.77.1 headers; nothing was measured on a phone
+yet. Before starting, log frames rendered per second against camera frames per second on the TECNO CK6, so the gain
+can be shown.
+
+1. **Pace the render loop on camera frames.** `RenderThread::run` never waits while AR runs: every pass acquires
+   Vuforia's state, converts the camera image again (`vuRenderControllerUpdateVideoBackgroundTexture`), `glFinish`es
+   and renders, even when no new camera frame came (usually 30 fps). When Filament's `beginFrame()` returns false
+   (GPU behind, skip) the loop goes straight round again. Register `vuEngineRegisterStateHandler` only to wake the
+   render thread (no engine call inside it, Vuforia forbids reentrancy), then render once per new camera frame
+   (`vuCameraFrameGetIndex`) or when a command or a playing animation changed something.
+2. **Keep the render thread and models across pause/resume.** `stopRunning` calls `stopRendering`, which destroys the
+   Filament Engine, so every resume re-reads, re-parses and re-decodes the GLB and recompiles its shaders, and the main
+   thread waits for the teardown (up to `WORKER_TIMEOUT_SECONDS`). On pause, stop only the camera (`vuEngineStop`) and
+   drop the swap chain; keep the EGL context (it is on a pbuffer, not the window) and the models until the view is
+   disposed. This also fixes touch changes being lost on resume (see Not done).
+3. **Load models off the main and render threads.** `postSetModel` reads the whole GLB on the thread that calls
+   `setModel`, which is Android's main thread (Kotlin's `applyContent`); downloads may be 64 MiB. Read it on the
+   worker. Then `GltfLoader::load` calls `loadResources()`, which decodes every texture synchronously on the render
+   thread and freezes the camera picture: use `asyncBeginLoad` and call `asyncUpdateLoad` once per frame, showing the
+   model when `asyncGetLoadProgress()` reaches 1.
+4. **Attach the render thread to the JVM once.** `ScopedJniEnv` attaches and detaches on every callback (pose, tracking,
+   request results); each attach creates a Java `Thread`. Attach when the render thread starts, detach when it ends.
+5. **Precompile a model's shaders when it loads** (`Material::compile()` on its materials), so the first frame that
+   shows it does not hitch when the target is found.
+6. **Trim the Vuforia sample.** About 40% of `AppController.cpp` is unused (Model Target and guide view, `getOrigin`,
+   iOS/UWP branches). Also: `RenderPipeline`'s forwarding methods, the second `setPostProcessingEnabled(false)` in
+   `FilamentRenderer::createSceneObjects`, the repeated include in `GltfLoader.h`, and the observation lists created
+   and destroyed every frame (keep one each).
+7. **Smaller items.**
+   - `CachedSourceResolver._hasContent` compares a copied asset byte by byte in Dart on the UI isolate on every resolve;
+     store and compare a hash instead.
+   - Start the model download while Vuforia starts: today `arSessionProvider` initializes, then fetches the URL, and
+     `ArView` creates the view, loads the target, and only then downloads the model.
+   - Register `createKtx2Provider` (we already link `libktxreader`/`libbasis_transcoder` but only decode PNG/JPEG), or
+     stop linking them. See the model pipeline below.
+   - Post-processing is off so the camera image is not tone-mapped, which also turns off anti-aliasing: model edges
+     are jagged over the video. Turn it on with a linear tone mapper (camera image unchanged) and MSAA or FXAA. The sun
+     is fixed to the phone, not to the target.
+
+Kept as they are, on purpose: `glFinish` in `updateVideoBackground` waits only for our small context's work (measure
+after item 1 before replacing it with a fence); the Texture (below); the device pose observer (it costs CPU but keeps
+the model steady when the target is partly out of view).
+
+### The logo as a database target
+
+The printed logo is a fixed image, yet the app builds an instant target from the PNG each time the AR screen opens
+(feature extraction on the render thread). A `.xml`/`.dat` database from the Vuforia Target Manager loads faster, and
+the Target Manager rates how trackable the logo is before it is printed.
+
+### A model pipeline on the server
+
+Users will upload their own models, so models cannot be assumed to be prepared by hand. Run every upload through a
+server step (it already must sign uploads, see `FileUploader`): validate it, then convert it with gltf-transform or
+gltfpack to KTX2 textures (Basis Universal) and Draco or meshopt geometry, capped in size. To be discussed: the
+details are still open.
+
+Why KTX2: PNG/JPEG are only compressed on disk and expand to raw RGBA on the GPU (a 4096² texture with mipmaps is
+about 85 MiB; as ASTC 4x4 about 21 MiB, as ETC2 RGB about 11 MiB), and decoding them on the CPU is item 3's freeze.
+ETC1S for colour (about JPEG size, some loss), UASTC for normal maps (near lossless, larger). Encoding takes seconds to
+minutes per 4K texture, so it is a server job. Prefer meshopt to Draco: faster to decode on a phone and it also
+compresses animation. Both viewers read the result: Filament through `createKtx2Provider`, and the model-viewer inside
+`flutter_3d_controller` 2.3.0 (its KTX2, Draco and meshopt decoders load from gstatic.com at runtime).
+
+Security: gltfio parses GLBs in C++ on the phone. If every model goes through this step, the phone only ever parses
+files our own tools wrote; a malformed or hostile upload stops at the server.
+
+Where it runs: the encoder (`toktx`) is a native binary and a 4K scan takes minutes, so a container (Cloud Run in the
+Firebase project, started when an upload lands) rather than a plain Cloud Function. With the `UploadSigner`, that is
+the whole backend: no app server to look after.
+
+Open: which formats users may upload (GLB only at first? scanning apps all export it), where storage lives, and the
+budget per model (for example 50 MB, 500k triangles, 2048 px textures), set by the cheapest phone to support.
+
+### Further optimisations (planned, after the review items)
+
+In rough order of payoff; 1, 2 and 5 first.
+
+1. **Render at about 0.7x resolution.** The camera image is 720p or 1080p but we render at the screen's resolution,
+   often 1440p or more. 0.7x per side draws half the pixels; Flutter scales the `Texture` up. The camera picture does
+   not lose anything, the model is slightly softer. Scale the size in `ArViewGeometry` and the tap coordinates with it.
+2. **Adapt to the device.** Find a tier (low-RAM flag, memory class, GPU) and use it to choose the camera mode
+   (`VU_CAMERA_VIDEO_MODE_PRESET_OPTIMIZE_SPEED` on cheap phones), to turn off the device pose observer on low-end
+   phones (likely our most expensive piece: it may run ARCore tracking under Vuforia; without it the model needs the
+   logo in view, which is how it is used anyway), and to pick the model version (1K textures for weak phones, 2K for
+   the rest, both made by the server step).
+3. **Load in two steps.** The server also makes a tiny version of each model (heavily simplified, 256 to 512 px
+   textures). Show it within a second, then `swapModel` to the full one when it arrives.
+4. **Start AR before the user taps "Voir en RA".** When an artifact page with a model opens, initialise Vuforia in the
+   background (it includes a license check over the network, no camera) and download the model. Opening AR then only
+   starts the camera. Safe because model URLs should carry a content hash, so a file never changes behind its URL
+   (`CachedSourceResolver` already relies on that).
+5. **Replace the WebView 3D viewer with Filament** (already planned: `target_ar` replaces `flutter_3d_controller`).
+   Probably the biggest memory win in the whole app: each 3D view starts a Chromium renderer and three.js, likely much
+   heavier than our Filament engine (not measured), and the same model is downloaded twice (WebView cache and ours).
+   One engine and one cached file would serve both the 3D viewer and AR.
+6. **Back off when the phone gets hot.** Use Android's thermal API (`PowerManager.getThermalHeadroom`, Android 11+, so
+   guarded: minSdk is 29) to lower the render scale or frame rate before the system throttles us.
+7. **Make the native library smaller.** `src/CMakeLists.txt` sets no release flags: add `-ffunction-sections`,
+   `-fdata-sections`, `-Wl,--gc-sections` and `-fvisibility=hidden`. The Filament release package includes Vulkan
+   support we never use; building Filament without Vulkan and its debug tools shrinks it. Measure the APK before and
+   after; Vuforia's library cannot be shrunk.
+
 ### A SurfaceView / platform view instead of the Texture (considered, not worth it)
 
 With a native view (platform view hosting a `SurfaceView`) touches would reach Kotlin and C++ directly, saving that
