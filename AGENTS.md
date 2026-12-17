@@ -130,26 +130,12 @@ Run the example with a real key: `flutter run --dart-define=VUFORIA_LICENSE_KEY=
 
 ### Engine review (2026-12-14): planned work, in this order
 
-Found by reading the code against the Vuforia 11.4.4 and Filament 1.77.1 headers; nothing was measured on a phone
-yet. Before starting, log frames rendered per second against camera frames per second on the TECNO CK6, so the gain
-can be shown.
+Found by reading the code against the Vuforia 11.4.4 and Filament 1.77.1 headers.
 
-1. **Pace the render loop on camera frames.** `RenderThread::run` never waits while AR runs: every pass acquires
-   Vuforia's state, converts the camera image again (`vuRenderControllerUpdateVideoBackgroundTexture`), `glFinish`es
-   and renders, even when no new camera frame came (usually 30 fps). When Filament's `beginFrame()` returns false
-   (GPU behind, skip) the loop goes straight round again. Register `vuEngineRegisterStateHandler` only to wake the
-   render thread (no engine call inside it, Vuforia forbids reentrancy), then render once per new camera frame
-   (`vuCameraFrameGetIndex`) or when a command or a playing animation changed something.
-2. **Keep the render thread and models across pause/resume.** `stopRunning` calls `stopRendering`, which destroys the
-   Filament Engine, so every resume re-reads, re-parses and re-decodes the GLB and recompiles its shaders, and the main
-   thread waits for the teardown (up to `WORKER_TIMEOUT_SECONDS`). On pause, stop only the camera (`vuEngineStop`) and
-   drop the swap chain; keep the EGL context (it is on a pbuffer, not the window) and the models until the view is
-   disposed. This also fixes touch changes being lost on resume (see Not done).
-3. **Load models off the main and render threads.** `postSetModel` reads the whole GLB on the thread that calls
-   `setModel`, which is Android's main thread (Kotlin's `applyContent`); downloads may be 64 MiB. Read it on the
-   worker. Then `GltfLoader::load` calls `loadResources()`, which decodes every texture synchronously on the render
-   thread and freezes the camera picture: use `asyncBeginLoad` and call `asyncUpdateLoad` once per frame, showing the
-   model when `asyncGetLoadProgress()` reaches 1.
+Done (2026-12-17): items 1 to 3. The render thread now draws once per camera frame (about 1.8 passes per camera frame
+before, 1.0 after, debug build on the TECNO CK6), it and the models stay through a pause, and model textures load in
+the background. Left over from item 3: the GLB is still parsed on the render thread.
+
 4. **Attach the render thread to the JVM once.** `ScopedJniEnv` attaches and detaches on every callback (pose, tracking,
    request results); each attach creates a Java `Thread`. Attach when the render thread starts, detach when it ends.
 5. **Precompile a model's shaders when it loads** (`Material::compile()` on its materials), so the first frame that

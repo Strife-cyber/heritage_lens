@@ -134,8 +134,6 @@ public:
     /// The returned object is only valid after prepareToRender has been called
     const VuRenderState& getRenderState() { return mCurrentRenderState; }
 
-    /// Index of the camera frame in the current state. Only works between prepareToRender and finishRender.
-    bool getCameraFrameIndex(int64_t& index) const;
 
     /// Get rendering information for the world origin position.
     /// Returns false if the world origin position is not currently available.

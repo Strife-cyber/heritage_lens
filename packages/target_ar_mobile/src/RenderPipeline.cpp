@@ -204,29 +204,11 @@ RenderPipeline::renderFrame()
     {
         updateVideoBackground(videoBackgroundTextureUnit);
         updateAugmentation();
-
-        int64_t cameraFrameIndex = 0;
-        if (mController.getCameraFrameIndex(cameraFrameIndex))
-        {
-            mFrameStats.cameraFrame(cameraFrameIndex);
-        }
     }
 
     mFilamentRenderer.renderFrame();
-    mFrameStats.frameRendered();
-    logFrameStats();
     mController.finishRender();
     return true;
-}
-
-void
-RenderPipeline::logFrameStats()
-{
-    const std::chrono::duration<double> now = std::chrono::steady_clock::now().time_since_epoch();
-    if (const auto report = mFrameStats.report(now.count()))
-    {
-        LOG("FrameStats: %.1f render passes/s, %.1f camera frames/s", report->renderedPerSecond, report->cameraPerSecond);
-    }
 }
 
 void
