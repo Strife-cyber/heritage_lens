@@ -884,6 +884,21 @@ AppController::initVuforiaInternal(void* appData)
         return false;
     }
 
+    // Vuforia forbids lifecycle calls from this callback and it must stay short, so it only signals.
+    if (vuEngineRegisterStateHandler(
+            mEngine,
+            [](const VuState*, void* clientData) {
+                const auto* controller = static_cast<AppController*>(clientData);
+                if (controller->mFrameListener)
+                {
+                    controller->mFrameListener();
+                }
+            },
+            this) != VU_SUCCESS)
+    {
+        LOG("Error registering the state handler, rendering will be slow");
+    }
+
     LOG("Successfully initialized Vuforia");
     return true;
 }

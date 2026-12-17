@@ -75,6 +75,9 @@ public:
     /// Renders one frame. Returns false, without rendering, while Vuforia is not running.
     bool renderFrame();
 
+    /// True while a model animation plays, so frames are needed between camera frames.
+    bool isAnimating() const { return mFilamentRenderer.isAnimating(); }
+
 private:
     /// Hands Vuforia's camera texture and video background mesh to Filament. Call after a
     /// successful prepareToRender(); textureUnit is the unit given to it.

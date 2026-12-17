@@ -344,6 +344,7 @@ Java_org_strifecyber_target_1ar_1mobile_NativeBridge_initEngine(JNIEnv* env, job
     gBridge.onNativeError = env->GetMethodID(bridgeClass, "onNativeError", "(Ljava/lang/String;Ljava/lang/String;)V");
     env->DeleteLocalRef(bridgeClass);
 
+    gController.setFrameListener([] { gRenderThread.notifyFrame(); });
     gController.initAR(makeInitConfig(activity, toString(env, licenseKey)), AppController::IMAGE_TARGET_ID);
 }
 

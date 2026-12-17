@@ -73,6 +73,9 @@ public:
     /// Renders one frame. Does nothing without a surface.
     void renderFrame();
 
+    /// True while any model's animation is playing.
+    bool isAnimating() const;
+
     /// Shows the given GL texture, owned by someone else (Vuforia), as the video background.
     /// Cheap when called every frame with the same id.
     void setVideoBackgroundTexture(uint32_t glTextureId, uint32_t width, uint32_t height);

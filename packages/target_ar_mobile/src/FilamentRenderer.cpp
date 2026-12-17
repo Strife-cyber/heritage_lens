@@ -551,6 +551,19 @@ FilamentRenderer::hideModel(Model& model)
     }
 }
 
+bool
+FilamentRenderer::isAnimating() const
+{
+    for (const auto& entry : mModels)
+    {
+        if (entry.second.clock.isPlaying())
+        {
+            return true;
+        }
+    }
+    return false;
+}
+
 void
 FilamentRenderer::updateAnimations()
 {

@@ -26,8 +26,11 @@ constexpr EGLint CONTEXT_ATTRIBUTES[] = { EGL_CONTEXT_CLIENT_VERSION, 3, EGL_NON
 constexpr EGLint PBUFFER_ATTRIBUTES[] = { EGL_WIDTH, 1, EGL_HEIGHT, 1, EGL_NONE };
 // clang-format on
 
-// How long to wait before retrying while there is nothing to render, e.g. Vuforia not running.
-constexpr std::chrono::milliseconds IDLE_FRAME_DELAY{ 16 };
+// Animations are redrawn at this interval even without a new camera frame.
+constexpr std::chrono::milliseconds ANIMATION_FRAME_DELAY{ 16 };
+
+// Safety net: render now and then even if no camera frame is announced.
+constexpr std::chrono::milliseconds IDLE_FRAME_DELAY{ 100 };
 
 bool
 logEglFailure(const char* call)
@@ -104,6 +107,16 @@ RenderThread::post(Command command)
 }
 
 void
+RenderThread::notifyFrame()
+{
+    {
+        std::lock_guard<std::mutex> lock(mMutex);
+        mPending.frame = true;
+    }
+    mWake.notify_all();
+}
+
+void
 RenderThread::run()
 {
     if (!createEglContext() || !mPipeline.init())
@@ -113,7 +126,8 @@ RenderThread::run()
     }
 
     bool hasWindow = false;
-    while (std::optional<PendingRequests> pending = waitForWork(hasWindow))
+    while (std::optional<PendingRequests> pending =
+               waitForWork(hasWindow && mPipeline.isAnimating() ? ANIMATION_FRAME_DELAY : IDLE_FRAME_DELAY))
     {
         if (pending->window)
         {
@@ -128,9 +142,9 @@ RenderThread::run()
         {
             command(mPipeline);
         }
-        if (hasWindow && !mPipeline.renderFrame())
+        if (hasWindow)
         {
-            std::this_thread::sleep_for(IDLE_FRAME_DELAY);
+            mPipeline.renderFrame();
         }
     }
 
@@ -140,10 +154,12 @@ RenderThread::run()
 }
 
 std::optional<RenderThread::PendingRequests>
-RenderThread::waitForWork(bool rendering)
+RenderThread::waitForWork(std::chrono::milliseconds timeout)
 {
     std::unique_lock<std::mutex> lock(mMutex);
-    mWake.wait(lock, [&] { return mStopRequested || rendering || mPending.window || mPending.configure || !mPending.commands.empty(); });
+    mWake.wait_for(lock, timeout, [&] {
+        return mStopRequested || mPending.frame || mPending.window || mPending.configure || !mPending.commands.empty();
+    });
     if (mStopRequested)
     {
         return std::nullopt;
