@@ -54,6 +54,9 @@ android {
     }
 
     defaultConfig {
+        // Applied to the app that uses the plugin.
+        consumerProguardFiles("consumer-rules.pro")
+
         // Android 10: the lowest Vuforia supports, and the ImageReader-backed Flutter SurfaceProducer needs it too.
         minSdk = 29
 
