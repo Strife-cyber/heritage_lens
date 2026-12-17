@@ -3,6 +3,7 @@ package org.strifecyber.target_ar_mobile
 import android.app.Activity
 import android.content.res.AssetManager
 import android.view.Surface
+import androidx.annotation.Keep
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
 
@@ -18,7 +19,9 @@ import java.util.concurrent.atomic.AtomicLong
  * with UnsatisfiedLinkError. Change both files together, parameter lists included.
  *
  * Callbacks come from native threads (the render thread, Vuforia's threads), never from the main thread.
+ * `@Keep`: C++ finds the callbacks by name, which release builds would otherwise strip or rename.
  */
+@Keep
 class NativeBridge(private val listener: Listener) {
     /** What native code reports. Every function may be called from any thread. */
     interface Listener {
