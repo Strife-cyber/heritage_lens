@@ -147,8 +147,6 @@ the background. Left over from item 3: the GLB is still parsed on the render thr
 7. **Smaller items.**
    - `CachedSourceResolver._hasContent` compares a copied asset byte by byte in Dart on the UI isolate on every resolve;
      store and compare a hash instead.
-   - Start the model download while Vuforia starts: today `arSessionProvider` initializes, then fetches the URL, and
-     `ArView` creates the view, loads the target, and only then downloads the model.
    - Register `createKtx2Provider` (we already link `libktxreader`/`libbasis_transcoder` but only decode PNG/JPEG), or
      stop linking them. See the model pipeline below.
    - Post-processing is off so the camera image is not tone-mapped, which also turns off anti-aliasing: model edges
@@ -226,7 +224,7 @@ high-rate stylus input), or if a future Flutter makes platform-view compositing 
 
 ## Not done
 
-- The example works on a phone (confirmed 2026-12-01). The app's own AR screen has not been tried on one.
+- The example works on a phone (confirmed 2026-12-01). So do the app's own AR screen and 3D viewer (2026-12-17).
 - One view and one tracked target at a time (multi-target is F12); `setTargets` with more than one fails with
   `targetLoad`. Target status is found/lost only (no `limited`). No `FrameStats` events.
 - A pause that arrives while the view is still starting can leave the camera running; not guarded yet.
