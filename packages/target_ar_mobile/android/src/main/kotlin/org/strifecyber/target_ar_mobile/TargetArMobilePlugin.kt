@@ -24,9 +24,9 @@ import java.util.concurrent.TimeUnit
  * What it owns:
  *  - the Flutter [TextureRegistry.SurfaceProducer] the AR picture is drawn into (Filament renders straight into
  *    the producer's Surface, the same way a SurfaceView's is used in the harness project);
- *  - the content Dart asked for (targets, models, torch, focus). The native engine forgets its models whenever it
- *    stops, so this class keeps the wanted content and applies it again after every restart;
- *  - the Activity lifecycle: the camera and Filament are stopped on pause and started on resume.
+ *  - the content Dart asked for (targets, models, torch, focus), applied again to a new render thread;
+ *  - the Activity lifecycle: on pause the camera and the window are released and the render thread stays, with its
+ *    models; on resume they come back. Everything is torn down when the view goes.
  *
  * Threads: Dart calls arrive on the main thread and every piece of state below is touched there only. Slow
  * native work (starting Vuforia, the render thread) runs on [worker], which also keeps those steps in order.
@@ -65,8 +65,11 @@ class TargetArMobilePlugin :
         val producer: TextureRegistry.SurfaceProducer,
         var geometry: PlatformViewGeometry,
     ) {
-        /** True while the engine is started and the render thread is running. */
+        /** True while the camera is on and the engine takes commands. */
         var running = false
+
+        /** True while the render thread is alive, which it stays through a pause. */
+        var rendering = false
 
         // What Dart wants.
         var targets: List<PlatformTargetSpec> = emptyList()
@@ -75,7 +78,7 @@ class TargetArMobilePlugin :
         var focusMode: PlatformFocusMode? = null
         var poseUpdates = PlatformPoseUpdates.OFF
 
-        // What the running engine has. The target survives a restart, the models do not.
+        // What the engine has. The target lives as long as Vuforia, the models as long as the render thread.
         var appliedTarget: PlatformTargetSpec? = null
         var appliedContent: Map<String, PlatformModelSpec> = emptyMap()
     }
@@ -346,26 +349,42 @@ class TargetArMobilePlugin :
         val rotation = displayRotation(activity)
         val orientation = activity.resources.configuration.orientation
 
+        val newRenderThread = !state.rendering
+
         worker.execute {
             if (!nativeBridge.startEngine()) {
                 runOnMain { done(Result.failure(FlutterError(ErrorCode.ENGINE, "Vuforia could not start. Is another app using the camera?"))) }
                 return@execute
             }
-            nativeBridge.startRendering(activity.assets)
+            if (newRenderThread) nativeBridge.startRendering(activity.assets)
             nativeBridge.configureRendering(geometry.widthPixels.toInt(), geometry.heightPixels.toInt(), orientation, rotation)
             nativeBridge.setSurface(surface, geometry.widthPixels.toInt(), geometry.heightPixels.toInt())
             runOnMain {
                 state.running = true
-                state.appliedContent = emptyMap() // a fresh render thread has no models
+                state.rendering = true
+                if (newRenderThread) state.appliedContent = emptyMap() // a fresh render thread has no models
                 applyEverything(state, done)
             }
         }
     }
 
-    /** Stops the render thread and the camera. Blocks (briefly) so that the camera is free when this returns. */
-    private fun stopRunning(state: ViewState) {
+    /** Releases the camera and the window, keeping the render thread and its models. Blocks briefly. */
+    private fun pauseRunning(state: ViewState) {
         if (!state.running) return
         state.running = false
+        runOnWorkerAndWait {
+            if (state.torch) nativeBridge.setTorch(false) // Vuforia keeps the flash mode across stop/start
+            // First, so that no frame is being rendered when Vuforia stops.
+            nativeBridge.releaseSurface()
+            nativeBridge.stopEngine()
+        }
+    }
+
+    /** Stops the render thread and the camera. Blocks (briefly) so that the camera is free when this returns. */
+    private fun stopRunning(state: ViewState) {
+        if (!state.running && !state.rendering) return
+        state.running = false
+        state.rendering = false
         // Stopping the render thread first lets Filament tear down on its own thread with no frame in flight.
         runOnWorkerAndWait {
             if (state.torch) nativeBridge.setTorch(false) // Vuforia keeps the flash mode across stop/start
@@ -397,7 +416,7 @@ class TargetArMobilePlugin :
     }
 
     private fun onPaused() {
-        view?.let { stopRunning(it) }
+        view?.let { pauseRunning(it) }
     }
 
     private fun onResumed() {

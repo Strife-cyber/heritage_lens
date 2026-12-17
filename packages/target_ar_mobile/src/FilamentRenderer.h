@@ -73,6 +73,9 @@ public:
     /// Renders one frame. Does nothing without a surface.
     void renderFrame();
 
+    /// Makes the next setVideoBackgroundTexture() import the texture even if its id is unchanged.
+    void forgetVideoTexture() { mVideoTextureId = 0; }
+
     /// True while any model's animation is playing.
     bool isAnimating() const;
 

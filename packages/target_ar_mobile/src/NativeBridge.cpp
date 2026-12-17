@@ -403,6 +403,12 @@ Java_org_strifecyber_target_1ar_1mobile_NativeBridge_setSurface(JNIEnv* env, job
 }
 
 JNIEXPORT void JNICALL
+Java_org_strifecyber_target_1ar_1mobile_NativeBridge_releaseSurface(JNIEnv* /* env */, jobject /* thiz */)
+{
+    gRenderThread.releaseWindow();
+}
+
+JNIEXPORT void JNICALL
 Java_org_strifecyber_target_1ar_1mobile_NativeBridge_clearSurface(JNIEnv* /* env */, jobject /* thiz */)
 {
     gRenderThread.setWindow(nullptr, 0, 0);

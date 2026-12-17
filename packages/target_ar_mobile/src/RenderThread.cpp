@@ -6,6 +6,8 @@
 #include <EGL/eglext.h>
 
 #include <chrono>
+#include <future>
+#include <memory>
 #include <utility>
 
 namespace
@@ -31,6 +33,8 @@ constexpr std::chrono::milliseconds ANIMATION_FRAME_DELAY{ 16 };
 
 // Safety net: render now and then even if no camera frame is announced.
 constexpr std::chrono::milliseconds IDLE_FRAME_DELAY{ 100 };
+
+constexpr std::chrono::seconds RELEASE_TIMEOUT{ 2 };
 
 bool
 logEglFailure(const char* call)
@@ -84,6 +88,31 @@ RenderThread::setWindow(NativeWindowPtr window, int width, int height)
         mPending.window = WindowRequest{ std::move(window), width, height };
     }
     mWake.notify_all();
+}
+
+void
+RenderThread::releaseWindow()
+{
+    if (!mThread.joinable())
+    {
+        return;
+    }
+    setWindow(nullptr, 0, 0);
+
+    // Commands run after window requests, so this one running means the window is gone.
+    auto done = std::make_shared<std::promise<void>>();
+    std::future<void> released = done->get_future();
+    post(
+        [done](RenderPipeline& pipeline)
+        {
+            pipeline.forgetCameraTexture();
+            done->set_value();
+        });
+    // Bounded: a thread that failed to start would never answer.
+    if (released.wait_for(RELEASE_TIMEOUT) != std::future_status::ready)
+    {
+        LOG("RenderThread: the window was not released in time");
+    }
 }
 
 void

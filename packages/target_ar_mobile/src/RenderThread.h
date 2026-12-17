@@ -42,6 +42,10 @@ public:
     /// Takes effect on the render thread before its next frame. Safe to call from any thread.
     void setWindow(NativeWindowPtr window, int width, int height);
 
+    /// Clears the window and waits until the render thread has done so: no frame is rendered
+    /// after this returns, until a window is set again. The thread and its models stay.
+    void releaseWindow();
+
     /// Queues a call to RenderPipeline::configureRendering() on the render thread, so that it
     /// never runs concurrently with renderFrame(). Safe to call from any thread.
     void configureRendering(int width, int height, int orientation, int rotation);

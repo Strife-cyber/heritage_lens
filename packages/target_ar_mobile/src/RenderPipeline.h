@@ -48,6 +48,9 @@ public:
     /// Must be called before init(), from the thread that starts the render thread.
     void setAssetManager(AAssetManager* assetManager);
 
+    /// Vuforia may recreate its camera texture when it restarts: import it again on the next frame.
+    void forgetCameraTexture() { mFilamentRenderer.forgetVideoTexture(); }
+
     /// Passes the surface size and orientation to Vuforia.
     void configureRendering(int width, int height, int orientation, int rotation);
 

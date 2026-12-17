@@ -87,7 +87,7 @@ What changed on the way:
 - The license key arrives at runtime (`initialize(licenseKey)`), not from a header.
 - Rendering goes into the Flutter `SurfaceProducer`'s Surface through the same `ANativeWindow` path the harness
   used with a `SurfaceView`; `TargetArMobilePlugin` keeps the wanted state and re-applies it after every
-  pause/resume (native forgets its models when the render thread stops).
+  pause/resume. The render thread and its models stay through a pause; only the camera and window are released.
 - Commands are completed per request id (`NativeBridge.request`), so Dart gets the real outcome (`targetLoad`,
   `assetLoad`); the display rotation is read from the Activity, not from Dart.
 - The video background material is an asset of this package: `android/src/main/assets/target_ar/video_background.filamat`
@@ -256,7 +256,6 @@ high-rate stylus input), or if a future Flutter makes platform-view compositing 
   speed (0.01 rad per logical pixel, `ModelGestureTracker`) and the move feel, whether a model that is tapped
   while being dragged picks well, and the extra Pigeon traffic on a slow device (a step is sent per touch event,
   not per frame; coalesce them in Dart if it shows).
-- Touch changes are lost when the app is paused and resumed (native forgets its models and the plugin reloads
-  them as `content` declared). The gestures act on one model only (the first target with content); rotation is
+- The gestures act on one model only (the first target with content); rotation is
   about the target's up axis only, there is no tilt.
 - Cache eviction for downloaded files, iOS (week 7), Cylinder/Multi/VuMark/Cloud/Ground Plane (F13 to F16).
