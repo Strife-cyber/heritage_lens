@@ -56,10 +56,10 @@ public:
 
     /// Model commands, see the same-named FilamentRenderer methods. They only log on failure and
     /// return whether they worked.
-    bool addModel(const std::string& name, const std::vector<uint8_t>& glb);
-    bool swapModel(const std::string& name, const std::vector<uint8_t>& glb);
+    void setModel(const std::string& name, std::vector<uint8_t> glb, FilamentRenderer::LoadDone done);
+    void updateLoading() { mFilamentRenderer.updateLoading(); }
+    bool isLoading() const { return mFilamentRenderer.isLoading(); }
     bool removeModel(const std::string& name);
-    bool hasModel(const std::string& name) const;
     bool playAnimation(const std::string& name, size_t animationIndex, bool loop);
     bool stopAnimation(const std::string& name);
     bool setModelOffset(const std::string& name, const ModelOffset& offset);

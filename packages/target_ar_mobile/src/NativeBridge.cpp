@@ -270,8 +270,8 @@ makeOffset(float px, float py, float pz, float qx, float qy, float qz, float qw,
     return offset;
 }
 
-/// Reads the model file here, off the render thread, then runs the change on the render thread and
-/// completes the request with its outcome.
+/// Reads the model file on the calling thread (the plugin's worker), then loads it on the render
+/// thread and completes the request with the outcome.
 void
 postSetModel(jlong requestId, const std::string& name, const std::string& path, const ModelOffset& offset, int animationIndex, bool loop)
 {
@@ -285,27 +285,28 @@ postSetModel(jlong requestId, const std::string& name, const std::string& path, 
         [requestId, name, glb = std::move(glb), offset, animationIndex, loop](RenderPipeline& pipeline)
         {
             // A model with this name is replaced, not duplicated: the app declares the content, native applies it.
-            const bool loaded = pipeline.hasModel(name) ? pipeline.swapModel(name, glb) : pipeline.addModel(name, glb);
-            if (!loaded)
-            {
-                completeRequest(requestId, ArErrorCode::ASSET_LOAD, "Could not load the model for '" + name + "' (not a valid .glb?)");
-                return;
-            }
-            pipeline.setModelOffset(name, offset);
-            if (animationIndex >= 0)
-            {
-                if (!pipeline.playAnimation(name, static_cast<size_t>(animationIndex), loop))
+            pipeline.setModel(
+                name, glb,
+                [requestId, name, offset, animationIndex, loop, &pipeline](bool loaded)
                 {
-                    completeRequest(requestId, ArErrorCode::ASSET_LOAD,
-                                    "The model for '" + name + "' has no animation " + std::to_string(animationIndex));
-                    return;
-                }
-            }
-            else
-            {
-                pipeline.stopAnimation(name);
-            }
-            completeRequest(requestId, nullptr, "");
+                    if (!loaded)
+                    {
+                        completeRequest(requestId, ArErrorCode::ASSET_LOAD, "Could not load the model for '" + name + "' (not a valid .glb?)");
+                        return;
+                    }
+                    pipeline.setModelOffset(name, offset);
+                    if (animationIndex < 0)
+                    {
+                        pipeline.stopAnimation(name);
+                    }
+                    else if (!pipeline.playAnimation(name, static_cast<size_t>(animationIndex), loop))
+                    {
+                        completeRequest(requestId, ArErrorCode::ASSET_LOAD,
+                                        "The model for '" + name + "' has no animation " + std::to_string(animationIndex));
+                        return;
+                    }
+                    completeRequest(requestId, nullptr, "");
+                });
         });
 }
 } // namespace

@@ -45,12 +45,9 @@ public:
     GltfLoader(const GltfLoader&) = delete;
     GltfLoader& operator=(const GltfLoader&) = delete;
 
-    /// Parses a GLB and loads its textures and buffers. Returns an empty pointer on failure.
-    /// The entities are NOT in the scene yet: the caller decides when to show them.
-    AssetPtr load(const std::vector<uint8_t>& glb, filament::Scene& scene);
-
-    /// Like load(), but textures are decoded in the background: call updateLoad() once per frame
-    /// until it returns 1. One load at a time.
+    /// Parses a GLB and starts decoding its textures in the background: call updateLoad() once per
+    /// frame until it returns 1. One load at a time. Returns an empty pointer on failure. The
+    /// entities are NOT in the scene yet: the caller decides when to show them.
     AssetPtr beginLoad(const std::vector<uint8_t>& glb, filament::Scene& scene);
 
     /// Moves a load started by beginLoad() forward and returns how far it is, 0 to 1.

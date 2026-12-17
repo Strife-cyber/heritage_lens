@@ -527,20 +527,30 @@ class TargetArMobilePlugin :
                             t.scale.toFloat(),
                         )
                     } else {
-                        nativeBridge.setModel(
-                            id, name, spec.filePath,
-                            t.translationX.toFloat(), t.translationY.toFloat(), t.translationZ.toFloat(),
-                            t.rotationX.toFloat(), t.rotationY.toFloat(), t.rotationZ.toFloat(), t.rotationW.toFloat(),
-                            t.scale.toFloat(),
-                            spec.animation?.index?.toInt() ?: -1,
-                            spec.animation?.loop ?: false,
-                        )
+                        // The file is read on the calling thread: not on the main one.
+                        worker.execute {
+                            nativeBridge.setModel(
+                                id, name, spec.filePath,
+                                t.translationX.toFloat(), t.translationY.toFloat(), t.translationZ.toFloat(),
+                                t.rotationX.toFloat(), t.rotationY.toFloat(), t.rotationZ.toFloat(), t.rotationW.toFloat(),
+                                t.scale.toFloat(),
+                                spec.animation?.index?.toInt() ?: -1,
+                                spec.animation?.loop ?: false,
+                            )
+                        }
                     }
                 },
                 done = { code, message ->
                     runOnMain {
                         if (code == null) {
                             state.appliedContent = state.appliedContent + (name to spec)
+                            // Loading takes a while: the app may have removed the model meanwhile.
+                            if (name !in state.content) {
+                                nativeBridge.request(
+                                    start = { id -> nativeBridge.removeModel(id, name) },
+                                    done = { _, _ -> runOnMain { state.appliedContent = state.appliedContent - name } },
+                                )
+                            }
                             oneDone(null)
                         } else {
                             oneDone(FlutterError(code, message))

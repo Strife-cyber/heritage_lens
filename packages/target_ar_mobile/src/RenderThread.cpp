@@ -156,7 +156,7 @@ RenderThread::run()
 
     bool hasWindow = false;
     while (std::optional<PendingRequests> pending =
-               waitForWork(hasWindow && mPipeline.isAnimating() ? ANIMATION_FRAME_DELAY : IDLE_FRAME_DELAY))
+               waitForWork((hasWindow && mPipeline.isAnimating()) || mPipeline.isLoading() ? ANIMATION_FRAME_DELAY : IDLE_FRAME_DELAY))
     {
         if (pending->window)
         {
@@ -171,6 +171,7 @@ RenderThread::run()
         {
             command(mPipeline);
         }
+        mPipeline.updateLoading();
         if (hasWindow)
         {
             mPipeline.renderFrame();

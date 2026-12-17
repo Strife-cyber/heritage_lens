@@ -281,69 +281,81 @@ FilamentRenderer::setCameraProjection(const float* projection)
     mProjection = floatMatrix;
 }
 
-bool
-FilamentRenderer::loadModel(Model& model, const std::vector<uint8_t>& glb)
+void
+FilamentRenderer::setModel(const std::string& name, std::vector<uint8_t> glb, LoadDone done)
 {
     if (mGltfLoader == nullptr)
     {
-        return false;
+        done(false);
+        return;
     }
-    model.asset = mGltfLoader->load(glb, *mScene);
-    if (model.asset == nullptr)
+    mPending.push_back(PendingModel{ name, std::move(glb), std::move(done), Model{}, {} });
+}
+
+void
+FilamentRenderer::updateLoading()
+{
+    if (mPending.empty())
     {
-        return false;
+        return;
     }
-    gltfio::FilamentInstance* instance = model.asset->getInstance();
-    model.animator = instance != nullptr ? instance->getAnimator() : nullptr;
+    PendingModel& pending = mPending.front();
+    if (pending.model.asset == nullptr)
+    {
+        pending.started = std::chrono::steady_clock::now();
+        pending.model.asset = mGltfLoader->beginLoad(pending.glb, *mScene);
+        pending.glb = {};
+        if (pending.model.asset == nullptr)
+        {
+            LOG("FilamentRenderer::updateLoading - could not load '%s'", pending.name.c_str());
+            const LoadDone done = std::move(pending.done);
+            mPending.pop_front();
+            done(false);
+        }
+        return; // at least one pass between parsing and showing
+    }
+    if (mGltfLoader->updateLoad() < 1.F)
+    {
+        return;
+    }
+
+    gltfio::FilamentInstance* instance = pending.model.asset->getInstance();
+    pending.model.animator = instance != nullptr ? instance->getAnimator() : nullptr;
+    const std::chrono::duration<float, std::milli> took = std::chrono::steady_clock::now() - pending.started;
+    LOG("FilamentRenderer: loaded '%s' in %.0f ms", pending.name.c_str(), took.count());
+
+    Model& model = mModels[pending.name];
+    model = std::move(pending.model); // destroys the replaced asset
     if (mTargetTracked)
     {
         placeModel(model);
     }
-    return true;
-}
-
-bool
-FilamentRenderer::addModel(const std::string& name, const std::vector<uint8_t>& glb)
-{
-    if (mModels.count(name) != 0)
-    {
-        LOG("FilamentRenderer::addModel - there already is a model called '%s'", name.c_str());
-        return false;
-    }
-    Model model;
-    if (!loadModel(model, glb))
-    {
-        LOG("FilamentRenderer::addModel - could not load '%s'", name.c_str());
-        return false;
-    }
-    mModels.emplace(name, std::move(model));
-    return true;
-}
-
-bool
-FilamentRenderer::swapModel(const std::string& name, const std::vector<uint8_t>& glb)
-{
-    const auto existing = mModels.find(name);
-    if (existing == mModels.end())
-    {
-        LOG("FilamentRenderer::swapModel - there is no model called '%s'", name.c_str());
-        return false;
-    }
-    // Load the new one first, so a bad file leaves the old model in place.
-    Model model;
-    if (!loadModel(model, glb))
-    {
-        LOG("FilamentRenderer::swapModel - could not load '%s', keeping the old model", name.c_str());
-        return false;
-    }
-    existing->second = std::move(model); // destroys the old asset
-    return true;
+    const LoadDone done = std::move(pending.done);
+    mPending.pop_front();
+    done(true);
 }
 
 bool
 FilamentRenderer::removeModel(const std::string& name)
 {
-    return mModels.erase(name) != 0; // the asset's deleter takes it out of the scene
+    bool removed = mModels.erase(name) != 0; // the asset's deleter takes it out of the scene
+    for (size_t i = 0; i < mPending.size();)
+    {
+        if (mPending[i].name != name)
+        {
+            ++i;
+            continue;
+        }
+        if (mPending[i].model.asset != nullptr)
+        {
+            mGltfLoader->cancelLoad();
+        }
+        const LoadDone done = std::move(mPending[i].done);
+        mPending.erase(mPending.begin() + static_cast<std::ptrdiff_t>(i));
+        done(false);
+        removed = true;
+    }
+    return removed;
 }
 
 bool
@@ -603,6 +615,11 @@ FilamentRenderer::deinit()
     // Order matters: the SwapChain first (clearSurface() waits for the GPU), then everything
     // that hangs off the scene, and the Engine itself last.
     clearSurface();
+    if (!mPending.empty() && mPending.front().model.asset != nullptr)
+    {
+        mGltfLoader->cancelLoad();
+    }
+    mPending.clear(); // their callers are completed by whoever stops the thread
     mModels.clear(); // destroys every asset, which needs the loader and the Engine alive
     mGltfLoader.reset();
     mLighting.reset();
