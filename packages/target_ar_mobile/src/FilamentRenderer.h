@@ -15,6 +15,7 @@
 
 #include <chrono>
 #include <cstdint>
+#include <deque>
 #include <functional>
 #include <map>
 #include <memory>
@@ -73,6 +74,12 @@ public:
     /// Renders one frame. Does nothing without a surface.
     void renderFrame();
 
+    /// Makes the next setVideoBackgroundTexture() import the texture even if its id is unchanged.
+    void forgetVideoTexture() { mVideoTextureId = 0; }
+
+    /// True while any model's animation is playing.
+    bool isAnimating() const;
+
     /// Shows the given GL texture, owned by someone else (Vuforia), as the video background.
     /// Cheap when called every frame with the same id.
     void setVideoBackgroundTexture(uint32_t glTextureId, uint32_t width, uint32_t height);
@@ -84,14 +91,19 @@ public:
     /// The camera stays at the origin; models are placed with setModelPose().
     void setCameraProjection(const float* projection);
 
-    /// Adds a model, parsed from GLB bytes, under a name. Returns false (and changes nothing) if the
-    /// name is already taken or the bytes are not a valid GLB. The model is shown at the target's
-    /// pose whenever the target is tracked, see setModelPose().
-    bool addModel(const std::string& name, const std::vector<uint8_t>& glb);
+    /// Told on the render thread whether the model is now shown.
+    using LoadDone = std::function<void(bool loaded)>;
 
-    /// Replaces the model called name with a new one. If the new one cannot be loaded, the old one
-    /// stays. Returns false if there is no such model or the bytes are not a valid GLB.
-    bool swapModel(const std::string& name, const std::vector<uint8_t>& glb);
+    /// Adds a model, or replaces the one with this name, from GLB bytes. Textures are decoded over
+    /// the following updateLoading() calls; until then the old model, if any, stays. It stays too if
+    /// the new one cannot be loaded. The model is shown at the target's pose whenever the target is
+    /// tracked, see setModelPose().
+    void setModel(const std::string& name, std::vector<uint8_t> glb, LoadDone done);
+
+    /// Moves loading forward, one model at a time. Call once per pass while isLoading().
+    void updateLoading();
+
+    bool isLoading() const { return !mPending.empty(); }
 
     /// Destroys the model called name. Returns false if there is none.
     bool removeModel(const std::string& name);
@@ -149,7 +161,16 @@ private:
         bool visible = false;
     };
 
-    bool loadModel(Model& model, const std::vector<uint8_t>& glb);
+    /// A model asked for and not yet shown. The first one in the queue is being loaded.
+    struct PendingModel
+    {
+        std::string name;
+        std::vector<uint8_t> glb;
+        LoadDone done;
+        Model model;
+        std::chrono::steady_clock::time_point started;
+    };
+
     void placeModel(Model& model);
     void hideModel(Model& model);
     void updateAnimations();
@@ -190,6 +211,7 @@ private:
     std::unique_ptr<Lighting> mLighting;
     std::unique_ptr<GltfLoader> mGltfLoader;
     std::map<std::string, Model> mModels;
+    std::deque<PendingModel> mPending;
     filament::math::mat4f mModelPose; // the target's pose, valid while mTargetTracked
     bool mTargetTracked = false;
     uint32_t mViewportWidth = 0;

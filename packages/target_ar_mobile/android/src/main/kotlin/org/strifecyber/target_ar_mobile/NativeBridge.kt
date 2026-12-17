@@ -85,6 +85,9 @@ class NativeBridge(private val listener: Listener) {
 
     external fun clearSurface()
 
+    /** Like [clearSurface], but returns only once the render thread has let go of the window. */
+    external fun releaseSurface()
+
     /** [orientation] is Configuration.ORIENTATION_*, [rotation] is Surface.ROTATION_*. */
     external fun configureRendering(width: Int, height: Int, orientation: Int, rotation: Int)
 

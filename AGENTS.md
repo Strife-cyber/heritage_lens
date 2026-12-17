@@ -87,7 +87,7 @@ What changed on the way:
 - The license key arrives at runtime (`initialize(licenseKey)`), not from a header.
 - Rendering goes into the Flutter `SurfaceProducer`'s Surface through the same `ANativeWindow` path the harness
   used with a `SurfaceView`; `TargetArMobilePlugin` keeps the wanted state and re-applies it after every
-  pause/resume (native forgets its models when the render thread stops).
+  pause/resume. The render thread and its models stay through a pause; only the camera and window are released.
 - Commands are completed per request id (`NativeBridge.request`), so Dart gets the real outcome (`targetLoad`,
   `assetLoad`); the display rotation is read from the Activity, not from Dart.
 - The video background material is an asset of this package: `android/src/main/assets/target_ar/video_background.filamat`
@@ -190,8 +190,7 @@ Why KTX2: PNG/JPEG are only compressed on disk and expand to raw RGBA on the GPU
 about 85 MiB; as ASTC 4x4 about 21 MiB, as ETC2 RGB about 11 MiB), and decoding them on the CPU is item 3's freeze.
 ETC1S for colour (about JPEG size, some loss), UASTC for normal maps (near lossless, larger). Encoding takes seconds to
 minutes per 4K texture, so it is a server job. Prefer meshopt to Draco: faster to decode on a phone and it also
-compresses animation. Both viewers read the result: Filament through `createKtx2Provider`, and the model-viewer inside
-`flutter_3d_controller` 2.3.0 (its KTX2, Draco and meshopt decoders load from gstatic.com at runtime).
+compresses animation. Filament reads the result through `createKtx2Provider`, for both AR and the 3D viewer.
 
 Security: gltfio parses GLBs in C++ on the phone. If every model goes through this step, the phone only ever parses
 files our own tools wrote; a malformed or hostile upload stops at the server.
@@ -221,10 +220,9 @@ In rough order of payoff; 1, 2 and 5 first.
    background (it includes a license check over the network, no camera) and download the model. Opening AR then only
    starts the camera. Safe because model URLs should carry a content hash, so a file never changes behind its URL
    (`CachedSourceResolver` already relies on that).
-5. **Replace the WebView 3D viewer with Filament** (already planned: `target_ar` replaces `flutter_3d_controller`).
-   Probably the biggest memory win in the whole app: each 3D view starts a Chromium renderer and three.js, likely much
-   heavier than our Filament engine (not measured), and the same model is downloaded twice (WebView cache and ours).
-   One engine and one cached file would serve both the 3D viewer and AR.
+5. **One engine for the 3D viewer and AR.** `ModelView` (done) replaced the WebView viewer; it has its own Filament
+   engine and thread (`ModelViewer.cpp`), without Vuforia. Models load in the background in both (`beginLoad` /
+   `updateLoad`); parsing the GLB still happens on the rendering thread.
 6. **Back off when the phone gets hot.** Use Android's thermal API (`PowerManager.getThermalHeadroom`, Android 11+, so
    guarded: minSdk is 29) to lower the render scale or frame rate before the system throttles us.
 7. **Make the native library smaller.** `src/CMakeLists.txt` sets no release flags: add `-ffunction-sections`,
@@ -256,7 +254,6 @@ high-rate stylus input), or if a future Flutter makes platform-view compositing 
   speed (0.01 rad per logical pixel, `ModelGestureTracker`) and the move feel, whether a model that is tapped
   while being dragged picks well, and the extra Pigeon traffic on a slow device (a step is sent per touch event,
   not per frame; coalesce them in Dart if it shows).
-- Touch changes are lost when the app is paused and resumed (native forgets its models and the plugin reloads
-  them as `content` declared). The gestures act on one model only (the first target with content); rotation is
+- The gestures act on one model only (the first target with content); rotation is
   about the target's up axis only, there is no tilt.
 - Cache eviction for downloaded files, iOS (week 7), Cylinder/Multi/VuMark/Cloud/Ground Plane (F13 to F16).

@@ -1173,6 +1173,15 @@ interface ArHostApi {
   fun setPoseUpdates(viewId: Long, mode: PlatformPoseUpdates)
   /** Releases the view and its texture. */
   fun disposeView(viewId: Long, callback: (Result<Unit>) -> Unit)
+  /** Creates a viewer and the texture it draws into. */
+  fun createModelViewer(widthPixels: Long, heightPixels: Long): PlatformViewHandle
+  fun resizeModelViewer(viewerId: Long, widthPixels: Long, heightPixels: Long)
+  /** Shows the GLB at [path]; answers once it is on screen. */
+  fun loadViewerModel(viewerId: Long, path: String, callback: (Result<Unit>) -> Unit)
+  /** Turns the camera around the model (radians) and zooms it (a factor). */
+  fun orbitModelViewer(viewerId: Long, yaw: Double, pitch: Double, zoom: Double)
+  fun resetModelViewer(viewerId: Long)
+  fun disposeModelViewer(viewerId: Long)
 
   companion object {
     /** The codec used by ArHostApi. */
@@ -1412,6 +1421,121 @@ interface ArHostApi {
                 reply.reply(MessagesPigeonUtils.wrapResult(null))
               }
             }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.target_ar_mobile.ArHostApi.createModelViewer$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val widthPixelsArg = args[0] as Long
+            val heightPixelsArg = args[1] as Long
+            val wrapped: List<Any?> = try {
+              listOf(api.createModelViewer(widthPixelsArg, heightPixelsArg))
+            } catch (exception: Throwable) {
+              MessagesPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.target_ar_mobile.ArHostApi.resizeModelViewer$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val viewerIdArg = args[0] as Long
+            val widthPixelsArg = args[1] as Long
+            val heightPixelsArg = args[2] as Long
+            val wrapped: List<Any?> = try {
+              api.resizeModelViewer(viewerIdArg, widthPixelsArg, heightPixelsArg)
+              listOf(null)
+            } catch (exception: Throwable) {
+              MessagesPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.target_ar_mobile.ArHostApi.loadViewerModel$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val viewerIdArg = args[0] as Long
+            val pathArg = args[1] as String
+            api.loadViewerModel(viewerIdArg, pathArg) { result: Result<Unit> ->
+              val error = result.exceptionOrNull()
+              if (error != null) {
+                reply.reply(MessagesPigeonUtils.wrapError(error))
+              } else {
+                reply.reply(MessagesPigeonUtils.wrapResult(null))
+              }
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.target_ar_mobile.ArHostApi.orbitModelViewer$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val viewerIdArg = args[0] as Long
+            val yawArg = args[1] as Double
+            val pitchArg = args[2] as Double
+            val zoomArg = args[3] as Double
+            val wrapped: List<Any?> = try {
+              api.orbitModelViewer(viewerIdArg, yawArg, pitchArg, zoomArg)
+              listOf(null)
+            } catch (exception: Throwable) {
+              MessagesPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.target_ar_mobile.ArHostApi.resetModelViewer$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val viewerIdArg = args[0] as Long
+            val wrapped: List<Any?> = try {
+              api.resetModelViewer(viewerIdArg)
+              listOf(null)
+            } catch (exception: Throwable) {
+              MessagesPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.target_ar_mobile.ArHostApi.disposeModelViewer$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val viewerIdArg = args[0] as Long
+            val wrapped: List<Any?> = try {
+              api.disposeModelViewer(viewerIdArg)
+              listOf(null)
+            } catch (exception: Throwable) {
+              MessagesPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
           }
         } else {
           channel.setMessageHandler(null)

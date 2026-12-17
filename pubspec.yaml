@@ -28,7 +28,6 @@ dependencies:
   firebase_auth: ^7.1.0
   firebase_core: ^5.2.0
   fluppy: ^0.4.0
-  flutter_3d_controller: 2.3.0
   flutter_riverpod: ^3.5.0
   flutter_svg: ^2.5.1
   go_router: ^18.1.5
@@ -40,11 +39,6 @@ dependencies:
   target_ar: ^0.0.1
   timeago: ^3.7.1
   firebase_analytics: ^13.1.0
-
-# See packages/flutter_inappwebview_android/PATCH.md.
-dependency_overrides:
-  flutter_inappwebview_android:
-    path: packages/flutter_inappwebview_android
 
 dev_dependencies:
   flutter_test:

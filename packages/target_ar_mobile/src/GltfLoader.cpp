@@ -40,23 +40,27 @@ GltfLoader::GltfLoader(Engine& engine)
 }
 
 AssetPtr
-GltfLoader::load(const std::vector<uint8_t>& glb, Scene& scene)
+GltfLoader::beginLoad(const std::vector<uint8_t>& glb, Scene& scene)
 {
-    FilamentAsset* raw = mAssetLoader->createAsset(glb.data(), static_cast<uint32_t>(glb.size()));
+    FilamentAsset* raw = glb.empty() ? nullptr : mAssetLoader->createAsset(glb.data(), static_cast<uint32_t>(glb.size()));
     if (raw == nullptr)
     {
-        LOG("GltfLoader::load - could not parse the GLB (%zu bytes)", glb.size());
+        LOG("GltfLoader::beginLoad - could not parse the GLB (%zu bytes)", glb.size());
         return {};
     }
-
-    // From here on, any early return destroys the asset by itself.
     AssetPtr asset(raw, AssetDeleter{ mAssetLoader.get(), &scene });
-
-    if (!mResourceLoader.loadResources(raw))
+    if (!mResourceLoader.asyncBeginLoad(raw))
     {
-        LOG("GltfLoader::load - loading buffers and textures failed");
+        LOG("GltfLoader::beginLoad - loading buffers and textures failed");
         return {};
     }
-    raw->releaseSourceData(); // the CPU copy of the file is no longer needed
+    raw->releaseSourceData();
     return asset;
+}
+
+float
+GltfLoader::updateLoad()
+{
+    mResourceLoader.asyncUpdateLoad();
+    return mResourceLoader.asyncGetLoadProgress();
 }

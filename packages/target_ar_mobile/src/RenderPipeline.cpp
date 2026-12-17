@@ -85,28 +85,16 @@ RenderPipeline::deinit()
     mFilamentRenderer.deinit();
 }
 
-bool
-RenderPipeline::addModel(const std::string& name, const std::vector<uint8_t>& glb)
+void
+RenderPipeline::setModel(const std::string& name, std::vector<uint8_t> glb, FilamentRenderer::LoadDone done)
 {
-    return mFilamentRenderer.addModel(name, glb);
-}
-
-bool
-RenderPipeline::swapModel(const std::string& name, const std::vector<uint8_t>& glb)
-{
-    return mFilamentRenderer.swapModel(name, glb);
+    mFilamentRenderer.setModel(name, std::move(glb), std::move(done));
 }
 
 bool
 RenderPipeline::removeModel(const std::string& name)
 {
     return mFilamentRenderer.removeModel(name);
-}
-
-bool
-RenderPipeline::hasModel(const std::string& name) const
-{
-    return mFilamentRenderer.hasModel(name);
 }
 
 bool
@@ -216,11 +204,29 @@ RenderPipeline::renderFrame()
     {
         updateVideoBackground(videoBackgroundTextureUnit);
         updateAugmentation();
+
+        int64_t cameraFrameIndex = 0;
+        if (mController.getCameraFrameIndex(cameraFrameIndex))
+        {
+            mFrameStats.cameraFrame(cameraFrameIndex);
+        }
     }
 
     mFilamentRenderer.renderFrame();
+    mFrameStats.frameRendered();
+    logFrameStats();
     mController.finishRender();
     return true;
+}
+
+void
+RenderPipeline::logFrameStats()
+{
+    const std::chrono::duration<double> now = std::chrono::steady_clock::now().time_since_epoch();
+    if (const auto report = mFrameStats.report(now.count()))
+    {
+        LOG("FrameStats: %.1f render passes/s, %.1f camera frames/s", report->renderedPerSecond, report->cameraPerSecond);
+    }
 }
 
 void

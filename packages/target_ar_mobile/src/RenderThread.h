@@ -5,6 +5,7 @@
 
 #include <EGL/egl.h>
 
+#include <chrono>
 #include <condition_variable>
 #include <functional>
 #include <mutex>
@@ -14,7 +15,8 @@
 
 class RenderPipeline;
 
-/// Owns the EGL context and the thread that renders every frame through a RenderPipeline.
+/// Owns the EGL context and the thread that renders through a RenderPipeline: once per camera frame
+/// or request, and continuously while an animation plays.
 ///
 /// The thread stays current on a 1x1 pbuffer for its whole life and never creates an EGLSurface
 /// for the app's window. Filament's SwapChain must be the only producer connected to that
@@ -40,6 +42,10 @@ public:
     /// Takes effect on the render thread before its next frame. Safe to call from any thread.
     void setWindow(NativeWindowPtr window, int width, int height);
 
+    /// Clears the window and waits until the render thread has done so: no frame is rendered
+    /// after this returns, until a window is set again. The thread and its models stay.
+    void releaseWindow();
+
     /// Queues a call to RenderPipeline::configureRendering() on the render thread, so that it
     /// never runs concurrently with renderFrame(). Safe to call from any thread.
     void configureRendering(int width, int height, int orientation, int rotation);
@@ -54,6 +60,10 @@ public:
     /// Commands still queued when the thread stops are dropped: they were meant for an Engine that
     /// no longer exists, and whatever they would have changed is gone with it.
     void post(Command command);
+
+    /// Wakes the thread to render a new camera frame. Only signals, so it is safe to call from
+    /// Vuforia's camera thread.
+    void notifyFrame();
 
 private:
     struct WindowRequest
@@ -76,6 +86,7 @@ private:
         std::optional<WindowRequest> window;
         std::optional<ConfigureRequest> configure;
         std::vector<Command> commands;
+        bool frame = false;
     };
 
     void run();
@@ -83,9 +94,9 @@ private:
     bool createEglContext();
     void destroyEglContext();
 
-    /// Blocks until there is something to do: a request, or the thread is rendering.
-    /// Returns the requests taken from the queue, or nothing once stop() was called.
-    std::optional<PendingRequests> waitForWork(bool rendering);
+    /// Blocks until there is a request or a camera frame, or the timeout passes.
+    /// Returns what was taken from the queue, or nothing once stop() was called.
+    std::optional<PendingRequests> waitForWork(std::chrono::milliseconds timeout);
 
     /// Returns whether there is a window to render into afterwards.
     bool applyWindowRequest(WindowRequest request);

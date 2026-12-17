@@ -2,6 +2,7 @@
 #define TARGET_AR_RENDERPIPELINE_H
 
 #include "FilamentRenderer.h"
+#include "FrameStats.h"
 #include "NativeWindow.h"
 
 #include <AppController.h>
@@ -47,15 +48,18 @@ public:
     /// Must be called before init(), from the thread that starts the render thread.
     void setAssetManager(AAssetManager* assetManager);
 
+    /// Vuforia may recreate its camera texture when it restarts: import it again on the next frame.
+    void forgetCameraTexture() { mFilamentRenderer.forgetVideoTexture(); }
+
     /// Passes the surface size and orientation to Vuforia.
     void configureRendering(int width, int height, int orientation, int rotation);
 
     /// Model commands, see the same-named FilamentRenderer methods. They only log on failure and
     /// return whether they worked.
-    bool addModel(const std::string& name, const std::vector<uint8_t>& glb);
-    bool swapModel(const std::string& name, const std::vector<uint8_t>& glb);
+    void setModel(const std::string& name, std::vector<uint8_t> glb, FilamentRenderer::LoadDone done);
+    void updateLoading() { mFilamentRenderer.updateLoading(); }
+    bool isLoading() const { return mFilamentRenderer.isLoading(); }
     bool removeModel(const std::string& name);
-    bool hasModel(const std::string& name) const;
     bool playAnimation(const std::string& name, size_t animationIndex, bool loop);
     bool stopAnimation(const std::string& name);
     bool setModelOffset(const std::string& name, const ModelOffset& offset);
@@ -74,6 +78,9 @@ public:
     /// Renders one frame. Returns false, without rendering, while Vuforia is not running.
     bool renderFrame();
 
+    /// True while a model animation plays, so frames are needed between camera frames.
+    bool isAnimating() const { return mFilamentRenderer.isAnimating(); }
+
 private:
     /// Hands Vuforia's camera texture and video background mesh to Filament. Call after a
     /// successful prepareToRender(); textureUnit is the unit given to it.
@@ -83,8 +90,12 @@ private:
     /// after a successful prepareToRender().
     void updateAugmentation();
 
+    /// Logs render passes against new camera frames, once a second.
+    void logFrameStats();
+
     AppController& mController;
     FilamentRenderer mFilamentRenderer;
+    FrameStats mFrameStats;
     AAssetManager* mAssetManager = nullptr;
     bool mWarnedAboutVideoMesh = false;
 

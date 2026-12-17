@@ -1,21 +1,13 @@
-import 'package:flutter_3d_controller/flutter_3d_controller.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:heritage_lens/core/l10n/l10n.dart';
-import 'package:heritage_lens/core/theme/app_theme.dart';
 import 'package:heritage_lens/features/artifacts/application/model_providers.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:target_ar/target_ar.dart';
 
 class ModelViewer extends ConsumerWidget {
-  const ModelViewer({
-    super.key,
-    required this.artifactId,
-    required this.controller,
-    required this.height,
-    this.loadingColor,
-  });
+  const ModelViewer({super.key, required this.artifactId, required this.height, this.loadingColor});
 
   final String artifactId;
-  final Flutter3DController controller;
   final double height;
   final Color? loadingColor;
 
@@ -31,12 +23,11 @@ class ModelViewer extends ConsumerWidget {
               : SizedBox(
                   height: height,
                   width: double.infinity,
-                  child: Flutter3DViewer(
-                    src: source,
-                    controller: controller,
-                    enableTouch: true,
-                    activeGestureInterceptor: true,
-                    progressBarColor: AppTheme.grey,
+                  child: ModelView(
+                    source: modelSourceFrom(source),
+                    loadingBuilder: (_) =>
+                        Center(child: CircularProgressIndicator(color: loadingColor)),
+                    errorBuilder: (_, _) => const _Unavailable(),
                   ),
                 ),
         );

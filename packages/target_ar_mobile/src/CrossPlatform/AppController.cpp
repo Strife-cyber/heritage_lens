@@ -402,6 +402,15 @@ AppController::prepareToRender(double* viewport, VuRenderVideoBackgroundData* re
 }
 
 
+bool
+AppController::getCameraFrameIndex(int64_t& index) const
+{
+    VuCameraFrame* cameraFrame = nullptr;
+    return mVuforiaState != nullptr && vuStateGetCameraFrame(mVuforiaState, &cameraFrame) == VU_SUCCESS &&
+           vuCameraFrameGetIndex(cameraFrame, &index) == VU_SUCCESS;
+}
+
+
 void
 AppController::finishRender()
 {
@@ -873,6 +882,21 @@ AppController::initVuforiaInternal(void* appData)
     {
         LOG("Error setting clipping planes for projection");
         return false;
+    }
+
+    // Vuforia forbids lifecycle calls from this callback and it must stay short, so it only signals.
+    if (vuEngineRegisterStateHandler(
+            mEngine,
+            [](const VuState*, void* clientData) {
+                const auto* controller = static_cast<AppController*>(clientData);
+                if (controller->mFrameListener)
+                {
+                    controller->mFrameListener();
+                }
+            },
+            this) != VU_SUCCESS)
+    {
+        LOG("Error registering the state handler, rendering will be slow");
     }
 
     LOG("Successfully initialized Vuforia");

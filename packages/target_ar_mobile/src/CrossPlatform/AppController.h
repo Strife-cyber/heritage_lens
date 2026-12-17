@@ -63,6 +63,10 @@ public:
     /// Clean up and deinitialize Vuforia.
     void deinitAR();
 
+    /// Called on Vuforia's camera thread for each new camera frame; it must not call Vuforia.
+    /// Set before initAR.
+    void setFrameListener(std::function<void()> listener) { mFrameListener = std::move(listener); }
+
     /// Request that the camera refocuses in the current position
     void cameraPerformAutoFocus();
 
@@ -129,6 +133,9 @@ public:
     /// Get the current RenderState
     /// The returned object is only valid after prepareToRender has been called
     const VuRenderState& getRenderState() { return mCurrentRenderState; }
+
+    /// Index of the camera frame in the current state. Only works between prepareToRender and finishRender.
+    bool getCameraFrameIndex(int64_t& index) const;
 
     /// Get rendering information for the world origin position.
     /// Returns false if the world origin position is not currently available.
@@ -251,6 +258,8 @@ private: // data members
 
     /// Between calls to prepareToRender and finishRender this holds a copy of the Vuforia state.
     VuState* mVuforiaState = nullptr;
+
+    std::function<void()> mFrameListener;
 
     /// If a Model Target Guide View should be displayed this points to the object providing
     /// details of what the App should render.

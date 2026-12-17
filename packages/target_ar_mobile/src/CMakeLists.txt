@@ -62,6 +62,8 @@ set(TARGET_AR_SOURCES
     RenderPipeline.cpp
     RenderThread.cpp
     NativeBridge.cpp
+    ModelViewer.cpp
+    ModelViewerBridge.cpp
 )
 
 add_library(${CMAKE_PROJECT_NAME} SHARED

@@ -3,6 +3,7 @@ import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 import 'ar_content.dart';
 import 'ar_event.dart';
 import 'ar_model_delta.dart';
+import 'ar_source.dart';
 import 'ar_view_types.dart';
 
 /// The contract every platform implementation of `target_ar` must follow.
@@ -92,6 +93,39 @@ abstract class TargetArPlatform extends PlatformInterface {
   /// Releases a view and its texture.
   Future<void> disposeView(int viewId) {
     throw UnimplementedError('disposeView() has not been implemented.');
+  }
+
+  /// Creates a 3D viewer (no camera) and the texture it draws into. The
+  /// handle's `viewId` names the viewer in the methods below.
+  Future<ArViewHandle> createModelViewer(int widthPixels, int heightPixels) {
+    throw UnimplementedError('createModelViewer() has not been implemented.');
+  }
+
+  Future<void> resizeModelViewer(int viewerId, int widthPixels, int heightPixels) {
+    throw UnimplementedError('resizeModelViewer() has not been implemented.');
+  }
+
+  /// Shows [source] in a viewer; completes once it is on screen.
+  Future<void> loadViewerModel(int viewerId, ModelSource source) {
+    throw UnimplementedError('loadViewerModel() has not been implemented.');
+  }
+
+  /// Turns a viewer's camera around the model (radians) and zooms (a factor).
+  Future<void> orbitModelViewer(
+    int viewerId, {
+    required double yaw,
+    required double pitch,
+    required double zoom,
+  }) {
+    throw UnimplementedError('orbitModelViewer() has not been implemented.');
+  }
+
+  Future<void> resetModelViewer(int viewerId) {
+    throw UnimplementedError('resetModelViewer() has not been implemented.');
+  }
+
+  Future<void> disposeModelViewer(int viewerId) {
+    throw UnimplementedError('disposeModelViewer() has not been implemented.');
   }
 
   /// The events of one view: targets found and lost, poses, taps, errors.

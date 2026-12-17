@@ -212,6 +212,24 @@ abstract class ArHostApi {
   /// Releases the view and its texture.
   @asyncCallback
   void disposeView(int viewId);
+
+  // The 3D viewer: no camera, no license key.
+
+  /// Creates a viewer and the texture it draws into.
+  PlatformViewHandle createModelViewer(int widthPixels, int heightPixels);
+
+  void resizeModelViewer(int viewerId, int widthPixels, int heightPixels);
+
+  /// Shows the GLB at [path]; answers once it is on screen.
+  @asyncCallback
+  void loadViewerModel(int viewerId, String path);
+
+  /// Turns the camera around the model (radians) and zooms it (a factor).
+  void orbitModelViewer(int viewerId, double yaw, double pitch, double zoom);
+
+  void resetModelViewer(int viewerId);
+
+  void disposeModelViewer(int viewerId);
 }
 
 // ---------------------------------------------------------------------------
