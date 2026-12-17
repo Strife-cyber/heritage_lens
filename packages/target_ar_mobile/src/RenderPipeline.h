@@ -2,6 +2,7 @@
 #define TARGET_AR_RENDERPIPELINE_H
 
 #include "FilamentRenderer.h"
+#include "FrameStats.h"
 #include "NativeWindow.h"
 
 #include <AppController.h>
@@ -83,8 +84,12 @@ private:
     /// after a successful prepareToRender().
     void updateAugmentation();
 
+    /// Logs render passes against new camera frames, once a second.
+    void logFrameStats();
+
     AppController& mController;
     FilamentRenderer mFilamentRenderer;
+    FrameStats mFrameStats;
     AAssetManager* mAssetManager = nullptr;
     bool mWarnedAboutVideoMesh = false;
 

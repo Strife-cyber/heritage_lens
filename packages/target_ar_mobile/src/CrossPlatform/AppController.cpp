@@ -402,6 +402,15 @@ AppController::prepareToRender(double* viewport, VuRenderVideoBackgroundData* re
 }
 
 
+bool
+AppController::getCameraFrameIndex(int64_t& index) const
+{
+    VuCameraFrame* cameraFrame = nullptr;
+    return mVuforiaState != nullptr && vuStateGetCameraFrame(mVuforiaState, &cameraFrame) == VU_SUCCESS &&
+           vuCameraFrameGetIndex(cameraFrame, &index) == VU_SUCCESS;
+}
+
+
 void
 AppController::finishRender()
 {
