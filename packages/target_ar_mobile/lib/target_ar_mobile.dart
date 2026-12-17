@@ -108,6 +108,47 @@ class TargetArMobile extends TargetArPlatform {
   }
 
   @override
+  Future<ArViewHandle> createModelViewer(int widthPixels, int heightPixels) {
+    return _translatingErrors(() async {
+      return arViewHandleFromPlatform(await _hostApi.createModelViewer(widthPixels, heightPixels));
+    });
+  }
+
+  @override
+  Future<void> resizeModelViewer(int viewerId, int widthPixels, int heightPixels) {
+    return _translatingErrors(
+      () => _hostApi.resizeModelViewer(viewerId, widthPixels, heightPixels),
+    );
+  }
+
+  @override
+  Future<void> loadViewerModel(int viewerId, ModelSource source) {
+    return _translatingErrors(() async {
+      await _hostApi.loadViewerModel(viewerId, await _resolver.resolveFile(source));
+    });
+  }
+
+  @override
+  Future<void> orbitModelViewer(
+    int viewerId, {
+    required double yaw,
+    required double pitch,
+    required double zoom,
+  }) {
+    return _translatingErrors(() => _hostApi.orbitModelViewer(viewerId, yaw, pitch, zoom));
+  }
+
+  @override
+  Future<void> resetModelViewer(int viewerId) {
+    return _translatingErrors(() => _hostApi.resetModelViewer(viewerId));
+  }
+
+  @override
+  Future<void> disposeModelViewer(int viewerId) {
+    return _translatingErrors(() => _hostApi.disposeModelViewer(viewerId));
+  }
+
+  @override
   Stream<ArEvent> viewEvents(int viewId) {
     return _allEvents.where((event) => viewIdOfEvent(event) == viewId).map(arEventFromPlatform);
   }

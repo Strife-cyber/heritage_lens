@@ -35,6 +35,7 @@ export 'package:target_ar_platform_interface/target_ar_platform_interface.dart'
 
 export 'src/ar_controller.dart';
 export 'src/ar_view.dart';
+export 'src/model_view.dart';
 
 /// Entry point of the target_ar plugin.
 class TargetAr {

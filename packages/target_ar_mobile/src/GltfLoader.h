@@ -49,6 +49,16 @@ public:
     /// The entities are NOT in the scene yet: the caller decides when to show them.
     AssetPtr load(const std::vector<uint8_t>& glb, filament::Scene& scene);
 
+    /// Like load(), but textures are decoded in the background: call updateLoad() once per frame
+    /// until it returns 1. One load at a time.
+    AssetPtr beginLoad(const std::vector<uint8_t>& glb, filament::Scene& scene);
+
+    /// Moves a load started by beginLoad() forward and returns how far it is, 0 to 1.
+    float updateLoad();
+
+    /// Stops a load in progress. Call before destroying its asset.
+    void cancelLoad() { mResourceLoader.asyncCancelLoad(); }
+
 private:
     // Declaration order is the reverse of destruction order: the ResourceLoader goes first, the
     // material provider and the names last, as the gltfio documentation requires. Without the names,

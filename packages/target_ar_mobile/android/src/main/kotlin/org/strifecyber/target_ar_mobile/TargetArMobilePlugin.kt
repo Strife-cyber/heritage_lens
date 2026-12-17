@@ -44,6 +44,7 @@ class TargetArMobilePlugin :
         private set
 
     private var textureRegistry: TextureRegistry? = null
+    private val modelViewers = ModelViewers()
     private var activityBinding: ActivityPluginBinding? = null
     private var lifecycleCallbacks: Application.ActivityLifecycleCallbacks? = null
 
@@ -96,6 +97,7 @@ class TargetArMobilePlugin :
     override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
         ArHostApi.setUp(binding.binaryMessenger, null)
         view?.let { releaseView(it) }
+        modelViewers.disposeAll()
         if (engineState != EngineState.NOT_INITIALIZED) {
             runOnWorkerAndWait { nativeBridge.deinitEngine() }
             engineState = EngineState.NOT_INITIALIZED
@@ -292,6 +294,24 @@ class TargetArMobilePlugin :
         releaseView(state)
         callback(Result.success(Unit))
     }
+
+    override fun createModelViewer(widthPixels: Long, heightPixels: Long): PlatformViewHandle {
+        val registry = textureRegistry ?: throw FlutterError(ErrorCode.ENGINE, "The plugin is not attached.")
+        return modelViewers.create(registry, widthPixels.toInt(), heightPixels.toInt())
+    }
+
+    override fun resizeModelViewer(viewerId: Long, widthPixels: Long, heightPixels: Long) =
+        modelViewers.resize(viewerId, widthPixels.toInt(), heightPixels.toInt())
+
+    override fun loadViewerModel(viewerId: Long, path: String, callback: (Result<Unit>) -> Unit) =
+        modelViewers.load(viewerId, path, callback)
+
+    override fun orbitModelViewer(viewerId: Long, yaw: Double, pitch: Double, zoom: Double) =
+        modelViewers.orbit(viewerId, yaw, pitch, zoom)
+
+    override fun resetModelViewer(viewerId: Long) = modelViewers.reset(viewerId)
+
+    override fun disposeModelViewer(viewerId: Long) = modelViewers.dispose(viewerId)
 
     // endregion
 

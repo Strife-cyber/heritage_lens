@@ -60,3 +60,29 @@ GltfLoader::load(const std::vector<uint8_t>& glb, Scene& scene)
     raw->releaseSourceData(); // the CPU copy of the file is no longer needed
     return asset;
 }
+
+AssetPtr
+GltfLoader::beginLoad(const std::vector<uint8_t>& glb, Scene& scene)
+{
+    FilamentAsset* raw = glb.empty() ? nullptr : mAssetLoader->createAsset(glb.data(), static_cast<uint32_t>(glb.size()));
+    if (raw == nullptr)
+    {
+        LOG("GltfLoader::beginLoad - could not parse the GLB (%zu bytes)", glb.size());
+        return {};
+    }
+    AssetPtr asset(raw, AssetDeleter{ mAssetLoader.get(), &scene });
+    if (!mResourceLoader.asyncBeginLoad(raw))
+    {
+        LOG("GltfLoader::beginLoad - loading buffers and textures failed");
+        return {};
+    }
+    raw->releaseSourceData();
+    return asset;
+}
+
+float
+GltfLoader::updateLoad()
+{
+    mResourceLoader.asyncUpdateLoad();
+    return mResourceLoader.asyncGetLoadProgress();
+}

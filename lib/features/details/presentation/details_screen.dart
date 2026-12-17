@@ -1,4 +1,3 @@
-import 'package:flutter_3d_controller/flutter_3d_controller.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:heritage_lens/core/analytics/analytics.dart';
 import 'package:heritage_lens/core/config/env.dart';
@@ -68,7 +67,6 @@ class _ArtifactDetails extends ConsumerStatefulWidget {
 }
 
 class _ArtifactDetailsState extends ConsumerState<_ArtifactDetails> {
-  final _modelController = Flutter3DController();
   bool _isModelExpanded = false;
   bool _isTogglingLike = false;
   bool _isTogglingFavorite = false;
@@ -205,7 +203,6 @@ class _ArtifactDetailsState extends ConsumerState<_ArtifactDetails> {
                                 Positioned.fill(
                                   child: ModelViewer(
                                     artifactId: _artifact.id,
-                                    controller: _modelController,
                                     height: height * 0.55,
                                   ),
                                 ),
@@ -297,7 +294,6 @@ class _ArtifactDetailsState extends ConsumerState<_ArtifactDetails> {
                       Positioned.fill(
                         child: ModelViewer(
                           artifactId: _artifact.id,
-                          controller: _modelController,
                           height: height,
                           loadingColor: Colors.white,
                         ),
