@@ -9,10 +9,14 @@ final arStarterProvider = Provider<Future<void> Function()>((ref) {
   return () => TargetAr.initialize(licenseKey: key);
 });
 
-/// Everything the AR view needs: a started engine and the model's URL.
-final arSessionProvider = FutureProvider.autoDispose.family<Uri, String>((ref, artifactId) async {
+/// Everything the AR view needs: a started engine and the model, from the same
+/// cache as the 3D viewer.
+final arSessionProvider = FutureProvider.autoDispose.family<ModelSource, String>((
+  ref,
+  artifactId,
+) async {
   await ref.watch(arStarterProvider)();
-  final url = await ref.watch(modelUrlProvider(artifactId).future);
-  if (url == null) throw const AssetLoadError('This artifact has no 3D model');
-  return Uri.parse(url);
+  final source = await ref.watch(modelSourceProvider(artifactId).future);
+  if (source == null) throw const AssetLoadError('This artifact has no 3D model');
+  return modelSourceFrom(source);
 }, retry: (_, _) => null);

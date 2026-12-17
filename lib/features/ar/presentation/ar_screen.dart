@@ -39,7 +39,7 @@ class ArScreen extends ConsumerWidget {
                       widthMeters: _logoWidthMeters,
                     ),
                   ],
-                  content: {_target: ArModel(source: ArSource.url(model))},
+                  content: {_target: ArModel(source: model)},
                   loadingBuilder: (_) => const _Loading(),
                   errorBuilder: (_, error) => _Failure(error),
                 ),

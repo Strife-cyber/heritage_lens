@@ -24,23 +24,13 @@ class ModelViewer extends ConsumerWidget {
                   height: height,
                   width: double.infinity,
                   child: ModelView(
-                    source: _modelSource(source),
+                    source: modelSourceFrom(source),
                     loadingBuilder: (_) =>
                         Center(child: CircularProgressIndicator(color: loadingColor)),
                     errorBuilder: (_, _) => const _Unavailable(),
                   ),
                 ),
         );
-  }
-
-  /// The cache gives a `file:` URL, or else a web address or an asset path.
-  ModelSource _modelSource(String source) {
-    final uri = Uri.parse(source);
-    return switch (uri.scheme) {
-      'file' => ModelSource.file(uri.toFilePath()),
-      'http' || 'https' => ModelSource.url(uri),
-      _ => ModelSource.asset(source),
-    };
   }
 }
 
